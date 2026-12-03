@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --bg-app: #f7f8fa;
+  --bg-card: #ffffff;
+  --bg-subtle: #f1f3f6;
+  --border-color: #e5e7eb;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-app: #111318;
+  --bg-card: #181b22;
+  --bg-subtle: #1f242d;
+  --border-color: #2a303c;
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.28) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.28);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.5);
+  }
+}
+
+.clean-panel {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+}
+
+.clean-subtle {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+}
+
+.monaco-highlight-line {
+  background: rgba(37, 99, 235, 0.14) !important;
+  border-left: 3px solid #2563eb !important;
+}
+
+html.dark .monaco-highlight-line {
+  background: rgba(59, 130, 246, 0.2) !important;
+  border-left: 3px solid #60a5fa !important;
+}
+
+.monaco-highlight-glyph {
+  background: #2563eb;
+  border-radius: 50%;
+  margin-left: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
