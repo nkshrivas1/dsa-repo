@@ -18,6 +18,8 @@ interface AppState {
   searchQuery: string;
   lowPowerMode: boolean;
   reducedMotion: boolean;
+  soundEnabled: boolean;
+  voiceEnabled: boolean;
   quizScores: Record<string, { score: number; total: number; completedAt: string }>;
   checkedKnowledgeIds: string[];
 
@@ -34,6 +36,8 @@ interface AppState {
   setSearchQuery: (q: string) => void;
   setLowPowerMode: (v: boolean) => void;
   setReducedMotion: (v: boolean) => void;
+  setSoundEnabled: (v: boolean) => void;
+  setVoiceEnabled: (v: boolean) => void;
   recordQuizScore: (quizId: string, score: number, total: number) => void;
   markKnowledgeChecked: (itemId: string, topicId?: string) => void;
 }
@@ -64,6 +68,8 @@ export const useAppStore = create<AppState>()(
       searchQuery: '',
       lowPowerMode: false,
       reducedMotion: Boolean(prefersReducedMotion),
+      soundEnabled: true,
+      voiceEnabled: false,
       quizScores: {},
       checkedKnowledgeIds: [],
 
@@ -138,6 +144,8 @@ export const useAppStore = create<AppState>()(
       setSearchQuery: (searchQuery) => set({ searchQuery }),
       setLowPowerMode: (lowPowerMode) => set({ lowPowerMode }),
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
+      setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
+      setVoiceEnabled: (voiceEnabled) => set({ voiceEnabled }),
 
       recordQuizScore: (quizId, score, total) =>
         set((state) => ({
@@ -175,6 +183,8 @@ export const useAppStore = create<AppState>()(
         currentTopicId: state.currentTopicId,
         expandedUnits: state.expandedUnits,
         lowPowerMode: state.lowPowerMode,
+        soundEnabled: state.soundEnabled,
+        voiceEnabled: state.voiceEnabled,
         quizScores: state.quizScores,
         checkedKnowledgeIds: state.checkedKnowledgeIds,
       }),

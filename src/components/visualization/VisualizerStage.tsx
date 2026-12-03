@@ -10,12 +10,16 @@ import {
   Play,
   RotateCcw,
   SlidersHorizontal,
+  Speech,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { TopicDefinition } from '../../types/syllabus';
 import { AnyVizState, VisualizationStep } from '../../types/visualization';
 import { VizInputs } from '../../engine/stepGenerator';
 import { DEFAULT_GRAPH, NEGATIVE_WEIGHT_GRAPH } from '../../engine/algorithms/graphEngine';
 import { RenderQuality, useAppStore } from '../../store/useAppStore';
+import { isSpeechSupported, playTogglePop, unlockAudio } from '../../utils/vizAudio';
 import { isWebGLAvailable } from '../../utils/webgl';
 import { Fallback2DRenderer } from './Fallback2DRenderer';
 
@@ -104,8 +108,18 @@ export const VisualizerStage: React.FC<VisualizerStageProps> = ({
   onToggleMaximize,
   onMinimize,
 }) => {
-  const { lowPowerMode, setLowPowerMode, reducedMotion, renderQuality, setRenderQuality } =
-    useAppStore();
+  const {
+    lowPowerMode,
+    setLowPowerMode,
+    reducedMotion,
+    renderQuality,
+    setRenderQuality,
+    soundEnabled,
+    setSoundEnabled,
+    voiceEnabled,
+    setVoiceEnabled,
+  } = useAppStore();
+  const speechOk = isSpeechSupported();
   const [resetCamTick, setResetCamTick] = useState(0);
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
   const [showInputs, setShowInputs] = useState(true);
@@ -394,7 +408,7 @@ export const VisualizerStage: React.FC<VisualizerStageProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <select
               value={speed}
               onChange={(e) => onSpeedChange(Number(e.target.value))}
@@ -406,6 +420,44 @@ export const VisualizerStage: React.FC<VisualizerStageProps> = ({
               <option value={1.5}>1.5x</option>
               <option value={2}>2.0x</option>
             </select>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !soundEnabled;
+                unlockAudio();
+                setSoundEnabled(next);
+                if (next) playTogglePop();
+              }}
+              aria-pressed={soundEnabled}
+              title={soundEnabled ? 'Mute step pop sounds' : 'Enable step pop sounds'}
+              className={`flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition ${
+                soundEnabled
+                  ? 'border-emerald-500/60 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
+                  : 'border-slate-200 bg-white text-slate-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-400'
+              }`}
+            >
+              {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">Pop</span>
+            </button>
+            {speechOk && (
+              <button
+                type="button"
+                onClick={() => {
+                  unlockAudio();
+                  setVoiceEnabled(!voiceEnabled);
+                }}
+                aria-pressed={voiceEnabled}
+                title={voiceEnabled ? 'Turn off spoken step narration' : 'Turn on spoken step narration'}
+                className={`flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition ${
+                  voiceEnabled
+                    ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'
+                    : 'border-slate-200 bg-white text-slate-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-300'
+                }`}
+              >
+                <Speech className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Voice</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowInputs((v) => !v)}
