@@ -2,17 +2,35 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Info } from 'lucide-react';
 import { ALL_CURATED_LEETCODE_PROBLEMS } from '../data/resources/dsaResources';
-import { UNITS } from '../data/syllabus';
+import { getOopTopicResource } from '../data/resources/oopsResources';
+import {
+  getTopicPath,
+  getTopicsForSubject,
+  getUnitsForSubject,
+  SUBJECTS,
+  TOPICS_BY_ID,
+} from '../data/syllabus';
 import { ProblemDifficulty, ProblemStatus, UnitId } from '../types/syllabus';
 import { Navbar } from '../components/layout/Navbar';
 import { ProblemDifficultyBadge } from '../components/learning/ProblemDifficultyBadge';
 import { useAppStore } from '../store/useAppStore';
 
 export const PracticeTrackerPage: React.FC = () => {
-  const { problemStatuses, setProblemStatus, quizScores } = useAppStore();
+  const {
+    activeSubjectId,
+    setActiveSubjectId,
+    completedTopicIds,
+    problemStatuses,
+    setProblemStatus,
+    quizScores,
+  } = useAppStore();
   const [unitFilter, setUnitFilter] = useState<UnitId | 'all'>('all');
   const [diffFilter, setDiffFilter] = useState<ProblemDifficulty | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<ProblemStatus | 'all'>('all');
+
+  const dsaUnits = useMemo(() => getUnitsForSubject('dsa'), []);
+  const oopsModules = useMemo(() => getUnitsForSubject('oops'), []);
+  const oopsTopics = useMemo(() => getTopicsForSubject('oops'), []);
 
   const stats = useMemo(() => {
     let attempted = 0;
@@ -50,14 +68,97 @@ export const PracticeTrackerPage: React.FC = () => {
       <Navbar />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Personal Practice Tracker
-          </h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Track your curated LeetCode problem progress across all six DSA units.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+              Personal Practice Tracker
+            </h1>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {activeSubjectId === 'dsa'
+                ? 'Track your curated LeetCode problem progress across all six DSA units.'
+                : 'Track C++ OOPS design/debugging exercises and Module 1–9 assessment progress.'}
+            </p>
+          </div>
+          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-zinc-800 dark:bg-[#181b22]">
+            {SUBJECTS.map((subj) => (
+              <button
+                key={subj.id}
+                type="button"
+                onClick={() => setActiveSubjectId(subj.id)}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  activeSubjectId === subj.id
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                {subj.title}
+              </button>
+            ))}
+          </div>
         </div>
+
+        {activeSubjectId === 'oops' ? (
+          <div className="space-y-6">
+            <div className="grid gap-3 sm:grid-cols-3">
+              {oopsModules.map((mod) => {
+                const modTopics = oopsTopics.filter((t) => t.unitId === mod.id);
+                const done = modTopics.filter((t) => completedTopicIds.includes(t.id)).length;
+                const q = quizScores[mod.id];
+                const sampleRes = getOopTopicResource(
+                  mod.topicIds[0],
+                  mod.number,
+                  mod.title,
+                  'Intermediate'
+                );
+                const firstTopic = TOPICS_BY_ID[mod.topicIds[0]];
+                return (
+                  <div key={mod.id} className="clean-panel flex flex-col justify-between rounded-lg p-4 text-xs">
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-blue-600 dark:text-blue-400">
+                          {mod.displayLabel ?? `Module ${mod.number}`}
+                        </span>
+                        <span className="font-mono text-slate-500">
+                          {done}/{modTopics.length} topics
+                        </span>
+                      </div>
+                      <h2 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                        {mod.title}
+                      </h2>
+                      <div className="mt-2 space-y-1.5">
+                        {(sampleRes.customExercises ?? []).map((ex) => (
+                          <div
+                            key={ex.title}
+                            className="clean-subtle rounded px-2.5 py-1.5 text-[11px] text-slate-600 dark:text-slate-300"
+                          >
+                            <span className="font-semibold text-slate-800 dark:text-slate-100">
+                              [{ex.kind}]
+                            </span>{' '}
+                            {ex.title}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-zinc-800">
+                      <span className="text-[11px] text-slate-500">
+                        Quiz: {q ? `${q.score}/${q.total}` : 'Not taken'}
+                      </span>
+                      {firstTopic && (
+                        <Link
+                          to={getTopicPath(firstTopic)}
+                          className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                        >
+                          Practice in 3D →
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <>
 
         {/* Self-reported Transparency Notice */}
         <div className="clean-panel flex items-start gap-2.5 rounded-lg p-3.5 text-xs text-slate-600 dark:text-slate-300">
@@ -110,7 +211,7 @@ export const PracticeTrackerPage: React.FC = () => {
 
         {/* Unit-Wise Practice & Quiz Summary */}
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {UNITS.map((u) => {
+          {dsaUnits.map((u) => {
             const unitProbs = ALL_CURATED_LEETCODE_PROBLEMS.filter((p) => p.unitId === u.id);
             const unitSolved = unitProbs.filter(
               (p) => problemStatuses[p.problem.id] === 'solved'
@@ -118,7 +219,9 @@ export const PracticeTrackerPage: React.FC = () => {
             const q = quizScores[u.id];
             return (
               <div key={u.id} className="clean-panel rounded-lg p-3 text-xs">
-                <div className="font-semibold text-blue-600 dark:text-blue-400">Unit {u.roman}</div>
+                <div className="font-semibold text-blue-600 dark:text-blue-400">
+                  {u.displayLabel ?? `Unit ${u.roman}`}
+                </div>
                 <div className="mt-1 font-mono text-slate-700 dark:text-slate-200">
                   LC: {unitSolved}/{unitProbs.length}
                 </div>
@@ -139,9 +242,9 @@ export const PracticeTrackerPage: React.FC = () => {
             className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
           >
             <option value="all">All Units</option>
-            {UNITS.map((u) => (
+            {dsaUnits.map((u) => (
               <option key={u.id} value={u.id}>
-                Unit {u.roman}
+                {u.displayLabel ?? `Unit ${u.roman}`}
               </option>
             ))}
           </select>
@@ -208,7 +311,7 @@ export const PracticeTrackerPage: React.FC = () => {
                       </td>
                       <td className="px-4 py-2.5">
                         <Link
-                          to={`/learn/${topicId}`}
+                          to={getTopicPath(topicId)}
                           className="text-blue-600 hover:underline dark:text-blue-400"
                         >
                           {topicTitle}
@@ -239,6 +342,8 @@ export const PracticeTrackerPage: React.FC = () => {
             </table>
           </div>
         </div>
+          </>
+        )}
       </main>
     </div>
   );

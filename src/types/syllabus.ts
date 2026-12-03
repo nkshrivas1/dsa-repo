@@ -1,4 +1,25 @@
-export type UnitId = 'unit-1' | 'unit-2' | 'unit-3' | 'unit-4' | 'unit-5' | 'unit-6';
+export type SubjectId = 'dsa' | 'oops';
+
+export type SectionKind = 'unit' | 'module';
+
+export type UnitId = string;
+
+export interface SubjectDefinition {
+  id: SubjectId;
+  code: string;
+  title: string;
+  shortTitle: string;
+  sectionKind: SectionKind;
+  sectionPlural: string;
+  sectionCount: number;
+  routePrefix: string;
+  defaultTopicId: string;
+  tagline: string;
+  description: string;
+  accentColor: string;
+  badgeClass: string;
+  unitIds: UnitId[];
+}
 
 export type TopicProgressStatus = 'not-started' | 'learning' | 'practice' | 'completed';
 export type ProblemStatus = 'not-started' | 'attempted' | 'solved' | 'needs-revision';
@@ -18,7 +39,9 @@ export type VisualizerKind =
   | 'tree'
   | 'heap'
   | 'hashing'
-  | 'graph';
+  | 'graph'
+  | 'oop'
+  | 'dp';
 
 export interface PracticePrompt {
   id: string;
@@ -82,7 +105,11 @@ export interface TopicLearningContent {
   practiceQuestions: PracticePrompt[];
   knowledgeCheck: KnowledgeCheckItem[];
 
-  // Extended GeeksforGeeks-depth educational sections
+  // Extended tutorial-depth educational sections (GeeksforGeeks & OOPS depth)
+  definition?: string;
+  syntax?: string;
+  diagramNote?: string;
+  codeExplanations?: { statement: string; detail: string }[];
   whereUsed?: string[];
   detailedExplanation?: string[];
   pseudocode?: string;
@@ -90,12 +117,16 @@ export interface TopicLearningContent {
   dryRun?: TopicDryRun;
   applications?: string[];
   sortingMeta?: SortingMetadata;
+  interviewQuestions?: { question: string; answer: string }[];
+  revisionNotes?: string[];
 }
 
 export interface TopicDefinition {
   id: string;
+  subjectId?: SubjectId;
   unitId: UnitId;
   unitNumber: number;
+  displayLabel?: string;
   title: string;
   shortTitle: string;
   subtopics: string[];
@@ -111,8 +142,10 @@ export interface TopicDefinition {
 
 export interface UnitDefinition {
   id: UnitId;
+  subjectId: SubjectId;
   number: number;
   roman: string;
+  displayLabel?: string;
   title: string;
   subtitle: string;
   accentColor: string;
@@ -140,8 +173,16 @@ export interface LeetCodeProblem {
   url: string;
 }
 
+export interface CustomExercise {
+  title: string;
+  kind: 'Class Design' | 'Debugging' | 'Output Prediction' | 'C++ Coding';
+  prompt: string;
+  solutionHint: string;
+}
+
 export interface TopicResourceEntry {
   topicId: string;
+  subjectId?: SubjectId;
   unitId: UnitId;
   topicTitle: string;
   difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
@@ -149,5 +190,6 @@ export interface TopicResourceEntry {
   relatedTopics: string[];
   gfgLinks: GFGResource[];
   leetcodeProblems: LeetCodeProblem[];
+  customExercises?: CustomExercise[];
   conceptualNote?: string;
 }

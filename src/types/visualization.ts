@@ -258,6 +258,62 @@ export interface ComplexityVizState {
   banner?: string;
 }
 
+export interface OopMemberViz {
+  name: string;
+  visibility?: 'public' | 'private' | 'protected';
+  isVirtual?: boolean;
+  isStatic?: boolean;
+  value?: string;
+}
+
+export interface OopBoxViz {
+  id: string;
+  label: string;
+  kind: 'class' | 'object' | 'smart-ptr' | 'vtable' | 'template' | string;
+  subtitle?: string;
+  x: number;
+  y: number;
+  z?: number;
+  highlight: ElementHighlight;
+  address?: string;
+  members?: OopMemberViz[];
+}
+
+export interface OopLinkViz {
+  id: string;
+  from: string;
+  to: string;
+  kind: 'owns' | 'vptr' | 'calls' | 'inherits' | 'friend' | string;
+  label?: string;
+  highlight?: ElementHighlight;
+}
+
+export interface OopVizState {
+  kind: 'oop';
+  boxes: OopBoxViz[];
+  links: OopLinkViz[];
+  banner?: string;
+}
+
+export interface DpCellViz {
+  row: number;
+  col: number;
+  value: string | number;
+  highlight: ElementHighlight;
+}
+
+export interface DpVizState {
+  kind: 'dp';
+  variant?: 'table-1d' | 'table-2d';
+  rows: number;
+  cols: number;
+  rowLabels?: string[];
+  colLabels?: string[];
+  cells: DpCellViz[];
+  dependencyCells?: [number, number][];
+  banner?: string;
+}
+
 export type AnyVizState =
   | ArrayVizState
   | SortingVizState
@@ -272,4 +328,6 @@ export type AnyVizState =
   | HeapVizState
   | HashTableVizState
   | GraphVizState
-  | ComplexityVizState;
+  | ComplexityVizState
+  | OopVizState
+  | DpVizState;

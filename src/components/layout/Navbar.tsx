@@ -14,7 +14,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { ALL_TOPICS } from '../../data/syllabus';
+import { getTopicPath, getTopicsForSubject, SUBJECTS, SUBJECTS_BY_ID } from '../../data/syllabus';
 import { useAppStore } from '../../store/useAppStore';
 
 interface NavbarProps {
@@ -28,13 +28,28 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const location = useLocation();
   const [mobileMenu, setMobileMenu] = useState(false);
-  const { completedTopicIds, currentTopicId, theme, toggleTheme } = useAppStore();
+  const {
+    activeSubjectId,
+    setActiveSubjectId,
+    completedTopicIds,
+    currentTopicBySubject,
+    theme,
+    toggleTheme,
+  } = useAppStore();
+
+  const activeSubject = SUBJECTS_BY_ID[activeSubjectId];
+  const subjectTopics = getTopicsForSubject(activeSubjectId);
+  const subjectSolvedCount = subjectTopics.filter((t) =>
+    completedTopicIds.includes(t.id)
+  ).length;
+  const activeLabTopicId =
+    currentTopicBySubject[activeSubjectId] || activeSubject.defaultTopicId;
 
   const navItems = [
     { to: '/', label: 'Explore', icon: Compass },
     { to: '/roadmap', label: 'Roadmap', icon: Map },
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { to: `/learn/${currentTopicId || 'singly-linked-list-insertion'}`, label: '3D Lab', icon: Box },
+    { to: getTopicPath(activeLabTopicId), label: '3D Lab', icon: Box },
     { to: '/tracker', label: 'Tracker', icon: CheckSquare },
     { to: '/complexity', label: 'Complexity', icon: Activity },
     { to: '/practice', label: 'Quiz', icon: Award },
@@ -88,10 +103,35 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         <div className="flex items-center gap-2.5">
+          {/* Subject Switcher */}
+          <div
+            className="hidden items-center rounded-md border border-slate-200 bg-slate-50 p-0.5 dark:border-zinc-700 dark:bg-zinc-800/80 sm:flex"
+            role="group"
+            aria-label="Active subject switcher"
+          >
+            {SUBJECTS.map((subj) => {
+              const isSelected = subj.id === activeSubjectId;
+              return (
+                <button
+                  key={subj.id}
+                  type="button"
+                  onClick={() => setActiveSubjectId(subj.id)}
+                  className={`rounded px-2 py-0.5 text-[11px] font-medium transition ${
+                    isSelected
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-zinc-700 dark:text-white'
+                      : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {subj.shortTitle}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="hidden items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-800/70 sm:flex">
-            <span className="text-slate-500 dark:text-slate-400">Solved</span>
+            <span className="text-slate-500 dark:text-slate-400">{activeSubject.shortTitle}</span>
             <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
-              {completedTopicIds.length}/{ALL_TOPICS.length}
+              {subjectSolvedCount}/{subjectTopics.length}
             </span>
           </div>
 
@@ -118,6 +158,25 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {mobileMenu && (
         <nav className="border-t border-slate-200 bg-white p-2.5 dark:border-zinc-800 dark:bg-[#181b22] md:hidden">
+          <div className="mb-2 flex items-center gap-1.5">
+            {SUBJECTS.map((subj) => {
+              const isSelected = subj.id === activeSubjectId;
+              return (
+                <button
+                  key={subj.id}
+                  type="button"
+                  onClick={() => setActiveSubjectId(subj.id)}
+                  className={`flex-1 rounded-md border px-2.5 py-1.5 text-xs font-medium ${
+                    isSelected
+                      ? 'border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-500/60 dark:bg-blue-500/15 dark:text-blue-300'
+                      : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-300'
+                  }`}
+                >
+                  {subj.title}
+                </button>
+              );
+            })}
+          </div>
           <div className="grid grid-cols-2 gap-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;

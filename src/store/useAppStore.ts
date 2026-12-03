@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { ProblemStatus, TopicProgressStatus, UnitId } from '../types/syllabus';
+import { ProblemStatus, SubjectId, TopicProgressStatus, UnitId } from '../types/syllabus';
 
 export type ThemeMode = 'light' | 'dark';
 export type RenderQuality = 'high' | 'balanced' | 'low';
@@ -12,7 +12,9 @@ interface AppState {
   topicStages: Record<string, TopicProgressStatus>;
   problemStatuses: Record<string, ProblemStatus>;
   recentTopicIds: string[];
+  activeSubjectId: SubjectId;
   currentTopicId: string;
+  currentTopicBySubject: Record<SubjectId, string>;
   sidebarOpen: boolean;
   expandedUnits: Record<UnitId, boolean>;
   searchQuery: string;
@@ -30,7 +32,8 @@ interface AppState {
   toggleTopicCompleted: (topicId: string) => void;
   setTopicStage: (topicId: string, stage: TopicProgressStatus) => void;
   setProblemStatus: (problemId: string, status: ProblemStatus) => void;
-  visitTopic: (topicId: string) => void;
+  setActiveSubjectId: (subjectId: SubjectId) => void;
+  visitTopic: (topicId: string, subjectId?: SubjectId) => void;
   setSidebarOpen: (open: boolean) => void;
   toggleUnitExpanded: (unitId: UnitId) => void;
   setSearchQuery: (q: string) => void;
@@ -55,7 +58,12 @@ export const useAppStore = create<AppState>()(
       topicStages: {},
       problemStatuses: {},
       recentTopicIds: ['singly-linked-list-insertion', 'linear-arrays-memory', 'bubble-sort'],
+      activeSubjectId: 'dsa',
       currentTopicId: 'singly-linked-list-insertion',
+      currentTopicBySubject: {
+        dsa: 'singly-linked-list-insertion',
+        oops: 'oop-intro-concepts',
+      },
       sidebarOpen: true,
       expandedUnits: {
         'unit-1': true,
@@ -64,6 +72,15 @@ export const useAppStore = create<AppState>()(
         'unit-4': false,
         'unit-5': false,
         'unit-6': false,
+        'oops-module-1': true,
+        'oops-module-2': true,
+        'oops-module-3': false,
+        'oops-module-4': false,
+        'oops-module-5': false,
+        'oops-module-6': false,
+        'oops-module-7': false,
+        'oops-module-8': false,
+        'oops-module-9': false,
       },
       searchQuery: '',
       lowPowerMode: false,
@@ -119,15 +136,24 @@ export const useAppStore = create<AppState>()(
           problemStatuses: { ...state.problemStatuses, [problemId]: status },
         })),
 
-      visitTopic: (topicId) =>
+      setActiveSubjectId: (activeSubjectId) => set({ activeSubjectId }),
+
+      visitTopic: (topicId, subjectId) =>
         set((state) => {
           const current = state.topicStages[topicId];
           const nextStage: TopicProgressStatus =
             current && current !== 'not-started' ? current : 'learning';
+          const resolvedSubject: SubjectId =
+            subjectId ?? (topicId.startsWith('oop-') ? 'oops' : 'dsa');
           return {
+            activeSubjectId: resolvedSubject,
             currentTopicId: topicId,
+            currentTopicBySubject: {
+              ...state.currentTopicBySubject,
+              [resolvedSubject]: topicId,
+            },
             topicStages: { ...state.topicStages, [topicId]: nextStage },
-            recentTopicIds: [topicId, ...state.recentTopicIds.filter((id) => id !== topicId)].slice(0, 6),
+            recentTopicIds: [topicId, ...state.recentTopicIds.filter((id) => id !== topicId)].slice(0, 8),
           };
         }),
 
@@ -180,7 +206,9 @@ export const useAppStore = create<AppState>()(
         topicStages: state.topicStages,
         problemStatuses: state.problemStatuses,
         recentTopicIds: state.recentTopicIds,
+        activeSubjectId: state.activeSubjectId,
         currentTopicId: state.currentTopicId,
+        currentTopicBySubject: state.currentTopicBySubject,
         expandedUnits: state.expandedUnits,
         lowPowerMode: state.lowPowerMode,
         soundEnabled: state.soundEnabled,

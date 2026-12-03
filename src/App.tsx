@@ -43,7 +43,11 @@ export function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/learn" element={<Navigate to="/learn/singly-linked-list-insertion" replace />} />
+          <Route path="/learn" element={<Navigate to="/learn/dsa/singly-linked-list-insertion" replace />} />
+          <Route path="/learn/dsa" element={<Navigate to="/learn/dsa/singly-linked-list-insertion" replace />} />
+          <Route path="/learn/oops" element={<Navigate to="/learn/oops/oop-intro-concepts" replace />} />
+          <Route path="/learn/dsa/:topicId" element={<TopicLearnPage expectedSubject="dsa" />} />
+          <Route path="/learn/oops/:topicId" element={<TopicLearnPage expectedSubject="oops" />} />
           <Route path="/learn/:topicId" element={<TopicLearnPage />} />
           <Route path="/complexity" element={<ComplexityPage />} />
           <Route path="/practice" element={<PracticePage />} />

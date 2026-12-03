@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,7 +14,16 @@ import {
   PanelLeftOpen,
   Target,
 } from 'lucide-react';
-import { ALL_TOPICS, TOPICS_BY_ID, UNITS, getAdjacentTopics } from '../data/syllabus';
+import {
+  ALL_TOPICS,
+  getAdjacentTopics,
+  getTopicPath,
+  getTopicsForSubject,
+  SUBJECTS_BY_ID,
+  TOPICS_BY_ID,
+  UNITS,
+} from '../data/syllabus';
+import { SubjectId } from '../types/syllabus';
 import { DEFAULT_VIZ_INPUTS, VizInputs, generateStepsForTopic } from '../engine/stepGenerator';
 import { useStepPlayer } from '../hooks/useStepPlayer';
 import { useAppStore } from '../store/useAppStore';
@@ -25,13 +34,40 @@ import { TopicRightPanel } from '../components/learning/TopicRightPanel';
 import { PrerequisiteLinks } from '../components/learning/PrerequisiteLinks';
 import { ResourceLinks } from '../components/learning/ResourceLinks';
 
-export const TopicLearnPage: React.FC = () => {
+interface TopicLearnPageProps {
+  expectedSubject?: SubjectId;
+}
+
+export const TopicLearnPage: React.FC<TopicLearnPageProps> = ({ expectedSubject }) => {
   const { topicId } = useParams<{ topicId: string }>();
-  const topic = (topicId && TOPICS_BY_ID[topicId]) || ALL_TOPICS[0];
+  const {
+    completedTopicIds,
+    currentTopicBySubject,
+    toggleTopicCompleted,
+    visitTopic,
+  } = useAppStore();
+
+  const matchedTopic = topicId ? TOPICS_BY_ID[topicId] : undefined;
+  const redirectTarget =
+    matchedTopic && (!expectedSubject || matchedTopic.subjectId !== expectedSubject)
+      ? getTopicPath(matchedTopic)
+      : null;
+
+  const fallbackSubject: SubjectId = expectedSubject ?? 'dsa';
+  const subjectDefaultTopic =
+    TOPICS_BY_ID[currentTopicBySubject[fallbackSubject]] ??
+    getTopicsForSubject(fallbackSubject)[0] ??
+    ALL_TOPICS[0];
+
+  const topic =
+    matchedTopic && (!expectedSubject || matchedTopic.subjectId === expectedSubject)
+      ? matchedTopic
+      : subjectDefaultTopic;
+  const topicSubjectId = topic.subjectId ?? 'dsa';
+  const subject = SUBJECTS_BY_ID[topicSubjectId];
   const unit = UNITS.find((u) => u.id === topic.unitId) ?? UNITS[0];
   const { prev, next } = getAdjacentTopics(topic.id);
 
-  const { completedTopicIds, toggleTopicCompleted, visitTopic } = useAppStore();
   const isCompleted = completedTopicIds.includes(topic.id);
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -48,9 +84,11 @@ export const TopicLearnPage: React.FC = () => {
   const [maximized, setMaximized] = useState<'none' | 'viz' | 'theory'>('none');
 
   useEffect(() => {
-    visitTopic(topic.id);
-    setMobilePanel('visual');
-  }, [topic.id, visitTopic]);
+    if (!redirectTarget) {
+      visitTopic(topic.id, topicSubjectId);
+      setMobilePanel('visual');
+    }
+  }, [topic.id, topicSubjectId, redirectTarget, visitTopic]);
 
   const steps = useMemo(() => generateStepsForTopic(topic, inputs), [topic, inputs]);
   const player = useStepPlayer(steps, topic.id);
@@ -96,6 +134,10 @@ export const TopicLearnPage: React.FC = () => {
 
   const c = topic.content;
 
+  if (redirectTarget) {
+    return <Navigate to={redirectTarget} replace />;
+  }
+
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#f7f8fa] text-slate-900 dark:bg-[#111318] dark:text-slate-100">
       <Navbar showSyllabusToggle onToggleSyllabus={() => setMobileSidebarOpen(true)} />
@@ -116,8 +158,12 @@ export const TopicLearnPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2 dark:border-zinc-800 dark:bg-[#181b22]">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="font-medium text-slate-500 dark:text-slate-400">
+                  {subject.shortTitle}
+                </span>
+                <span className="text-slate-400">/</span>
                 <span className="font-semibold text-blue-600 dark:text-blue-400">
-                  Unit {unit.roman}
+                  {unit.displayLabel ?? `Unit ${unit.roman}`}
                 </span>
                 <span className="text-slate-400">•</span>
                 <span
@@ -175,7 +221,7 @@ export const TopicLearnPage: React.FC = () => {
 
               {prev && (
                 <Link
-                  to={`/learn/${prev.id}`}
+                  to={getTopicPath(prev)}
                   className="hidden items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-300 sm:inline-flex"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
@@ -184,7 +230,7 @@ export const TopicLearnPage: React.FC = () => {
               )}
               {next && (
                 <Link
-                  to={`/learn/${next.id}`}
+                  to={getTopicPath(next)}
                   className="hidden items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-300 sm:inline-flex"
                 >
                   Next
@@ -202,11 +248,31 @@ export const TopicLearnPage: React.FC = () => {
                   <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                     1. Introduction &amp; Motivation
                   </h2>
+                  {c.definition && (
+                    <div className="clean-subtle rounded-md p-3.5 text-xs">
+                      <strong>Formal Definition:</strong> {c.definition}
+                    </div>
+                  )}
                   <p className="text-slate-700 dark:text-slate-300">{c.whatIsIt}</p>
                   <p className="text-slate-700 dark:text-slate-300">{c.whyNeedIt}</p>
                   <div className="clean-subtle rounded-md p-3.5 text-xs">
                     <strong>Analogy:</strong> {c.realWorldAnalogy}
                   </div>
+                  {c.syntax && (
+                    <div>
+                      <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Syntax
+                      </h3>
+                      <pre className="clean-subtle overflow-x-auto rounded-md p-3.5 font-mono text-xs text-slate-800 dark:text-slate-200">
+                        {c.syntax}
+                      </pre>
+                    </div>
+                  )}
+                  {c.diagramNote && (
+                    <div className="clean-subtle rounded-md p-3.5 text-xs">
+                      <strong>Memory / Structure Model:</strong> {c.diagramNote}
+                    </div>
+                  )}
                 </div>
 
                 <PrerequisiteLinks
@@ -270,6 +336,18 @@ export const TopicLearnPage: React.FC = () => {
                   <pre className="clean-subtle overflow-x-auto rounded-md p-3.5 font-mono text-xs text-slate-800 dark:text-slate-200">
                     {c.cppCode}
                   </pre>
+                  {c.codeExplanations && c.codeExplanations.length > 0 && (
+                    <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700 dark:text-slate-300">
+                      {c.codeExplanations.map((line, i) => (
+                        <li key={i}>
+                          <code className="font-mono font-semibold text-slate-900 dark:text-white">
+                            {line.statement}
+                          </code>{' '}
+                          — {line.detail}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   <div className="grid gap-3 text-xs sm:grid-cols-2">
                     <div className="clean-subtle rounded-md p-3">
                       <strong>Time:</strong> Best {c.timeComplexity.best} • Avg {c.timeComplexity.average} • Worst{' '}
@@ -282,6 +360,40 @@ export const TopicLearnPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
+
+                {(c.revisionNotes || c.interviewQuestions) && (
+                  <div className="clean-panel rounded-lg p-6 space-y-4 text-xs">
+                    {c.revisionNotes && c.revisionNotes.length > 0 && (
+                      <div>
+                        <h3 className="mb-1.5 text-sm font-bold text-slate-900 dark:text-white">
+                          5. Key Revision Notes
+                        </h3>
+                        <ul className="list-disc space-y-1 pl-5 text-slate-700 dark:text-slate-300">
+                          {c.revisionNotes.map((rn, i) => (
+                            <li key={i}>{rn}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {c.interviewQuestions && c.interviewQuestions.length > 0 && (
+                      <div>
+                        <h3 className="mb-2 text-sm font-bold text-slate-900 dark:text-white">
+                          6. Interview &amp; Exam Questions
+                        </h3>
+                        <div className="space-y-2">
+                          {c.interviewQuestions.map((iq, i) => (
+                            <div key={i} className="clean-subtle rounded-md p-3">
+                              <div className="font-semibold text-slate-900 dark:text-white">
+                                {iq.question}
+                              </div>
+                              <div className="mt-1 text-slate-600 dark:text-slate-300">{iq.answer}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <ResourceLinks topicId={topic.id} />
               </article>
@@ -379,7 +491,7 @@ export const TopicLearnPage: React.FC = () => {
                       <div className="mt-auto space-y-1.5">
                         {prev && (
                           <Link
-                            to={`/learn/${prev.id}`}
+                            to={getTopicPath(prev)}
                             className="clean-panel flex items-center gap-2 rounded-md p-2.5 text-xs hover:border-slate-400 dark:hover:border-zinc-600"
                           >
                             <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-slate-400" />
@@ -388,7 +500,7 @@ export const TopicLearnPage: React.FC = () => {
                         )}
                         {next && (
                           <Link
-                            to={`/learn/${next.id}`}
+                            to={getTopicPath(next)}
                             className="clean-panel flex items-center justify-between gap-2 rounded-md p-2.5 text-xs font-medium hover:border-slate-400 dark:hover:border-zinc-600"
                           >
                             <span className="truncate text-slate-900 dark:text-white">{next.shortTitle}</span>

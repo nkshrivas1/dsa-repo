@@ -49,6 +49,7 @@ import {
   generateTreeStaticSteps,
   generateTreeTraversalSteps,
 } from './algorithms/treeRecursionEngine';
+import { generateOopSteps } from './algorithms/oopEngine';
 
 export interface VizInputs {
   arrayValues: number[];
@@ -261,6 +262,10 @@ export function generateStepsForTopic(
       if (visualizerPreset === 'floyd-warshall') return generateFloydWarshallSteps(g);
       return generateGraphBuilderSteps(g);
     }
+
+    case 'oop':
+    case 'dp':
+      return generateOopSteps(id);
 
     default:
       return generateComplexitySteps('growth', inputs.complexityN);

@@ -68,6 +68,12 @@ const GraphVisualizer3D = lazy(() =>
 const ComplexityVisualizer3D = lazy(() =>
   import('./ComplexityVisualizer3D').then((m) => ({ default: m.ComplexityVisualizer3D }))
 );
+const OopVisualizer3D = lazy(() =>
+  import('./OopVisualizer3D').then((m) => ({ default: m.OopVisualizer3D }))
+);
+const DpVisualizer3D = lazy(() =>
+  import('./DpVisualizer3D').then((m) => ({ default: m.DpVisualizer3D }))
+);
 
 interface VisualizerStageProps {
   topic: TopicDefinition;
@@ -187,6 +193,10 @@ export const VisualizerStage: React.FC<VisualizerStageProps> = ({
         return <GraphVisualizer3D state={vizState} onSelectElement={setSelectedLabel} />;
       case 'complexity':
         return <ComplexityVisualizer3D state={vizState} onSelectElement={setSelectedLabel} />;
+      case 'oop':
+        return <OopVisualizer3D state={vizState} onSelectElement={setSelectedLabel} reducedMotion={reducedMotion} />;
+      case 'dp':
+        return <DpVisualizer3D state={vizState} onSelectElement={setSelectedLabel} reducedMotion={reducedMotion} />;
     }
   };
 

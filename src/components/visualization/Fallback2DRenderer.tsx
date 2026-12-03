@@ -78,10 +78,63 @@ export const Fallback2DRenderer: React.FC<Props> = ({ state }) => {
         </div>
       )}
 
+      {state.kind === 'oop' && (
+        <div className="grid w-full max-w-2xl gap-3 sm:grid-cols-2">
+          {state.boxes.map((box) => (
+            <div
+              key={box.id}
+              className="rounded-lg border border-slate-200 bg-white p-3 text-xs dark:border-zinc-700 dark:bg-zinc-800"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-900 dark:text-white">{box.label}</span>
+                {box.address && (
+                  <span className="font-mono text-[10px] text-blue-600 dark:text-blue-400">
+                    {box.address}
+                  </span>
+                )}
+              </div>
+              {box.subtitle && (
+                <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  {box.subtitle}
+                </div>
+              )}
+              {(box.members?.length ?? 0) > 0 && (
+                <ul className="mt-2 space-y-1 border-t border-slate-100 pt-2 dark:border-zinc-700">
+                  {box.members?.map((m, idx) => (
+                    <li key={idx} className="flex items-center justify-between font-mono text-[11px]">
+                      <span>{m.name}</span>
+                      {m.value && <span className="text-blue-600 dark:text-blue-400">{m.value}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {state.kind === 'dp' && (
+        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${state.cols}, minmax(0, 1fr))` }}>
+          {state.cells.map((cell) => (
+            <div
+              key={`${cell.row}-${cell.col}`}
+              className="rounded-md border border-slate-200 bg-white px-3 py-2 text-center font-mono text-xs dark:border-zinc-700 dark:bg-zinc-800"
+            >
+              <div className="font-semibold text-slate-900 dark:text-white">{cell.value}</div>
+              <div className="text-[10px] text-slate-400">
+                [{cell.row},{cell.col}]
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {state.kind !== 'array' &&
         state.kind !== 'sorting' &&
         state.kind !== 'searching' &&
-        state.kind !== 'linked-list' && (
+        state.kind !== 'linked-list' &&
+        state.kind !== 'oop' &&
+        state.kind !== 'dp' && (
           <div className="max-w-lg rounded-lg border border-slate-200 bg-white p-4 text-center dark:border-zinc-700 dark:bg-zinc-900">
             <p className="text-sm font-semibold">{state.banner || state.kind.toUpperCase()}</p>
             <pre className="mt-2 max-h-48 overflow-auto text-left font-mono text-xs text-slate-600 dark:text-slate-300">

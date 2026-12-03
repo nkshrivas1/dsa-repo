@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Circle, GitCommitHorizontal } from 'lucide-react';
-import { TOPICS_BY_ID } from '../../data/syllabus';
+import { getTopicPath, TOPICS_BY_ID } from '../../data/syllabus';
 import { useAppStore } from '../../store/useAppStore';
 
 export const PrerequisiteLinks: React.FC<{
@@ -28,7 +28,7 @@ export const PrerequisiteLinks: React.FC<{
               return (
                 <Link
                   key={pid}
-                  to={`/learn/${pid}`}
+                  to={getTopicPath(t)}
                   className="flex items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 hover:border-blue-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-200"
                 >
                   {done ? (
@@ -56,7 +56,7 @@ export const PrerequisiteLinks: React.FC<{
               return (
                 <Link
                   key={rid}
-                  to={`/learn/${rid}`}
+                  to={getTopicPath(t)}
                   className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-600 hover:border-blue-400 hover:text-blue-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-300"
                 >
                   {t.shortTitle}

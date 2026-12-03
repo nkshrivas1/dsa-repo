@@ -1,9 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Box, Play } from 'lucide-react';
-import { ALL_TOPICS, UNITS } from '../data/syllabus';
+import {
+  ALL_TOPICS,
+  getTopicPath,
+  getTopicsForSubject,
+  getUnitsForSubject,
+  SUBJECTS,
+  SUBJECTS_BY_ID,
+  UNITS,
+} from '../data/syllabus';
+import { SubjectId } from '../types/syllabus';
 import { Navbar } from '../components/layout/Navbar';
 import { HeroScene3D } from '../components/visualization/HeroScene3D';
+import { useAppStore } from '../store/useAppStore';
 
 const FEATURED_DEMOS = [
   {
@@ -45,6 +55,15 @@ const FEATURED_DEMOS = [
 ];
 
 export const LandingPage: React.FC = () => {
+  const { activeSubjectId, setActiveSubjectId, completedTopicIds, currentTopicBySubject } =
+    useAppStore();
+  const [selectedSubject, setSelectedSubject] = useState<SubjectId>(activeSubjectId);
+
+  const visibleSubject = SUBJECTS_BY_ID[selectedSubject];
+  const visibleUnits = getUnitsForSubject(selectedSubject);
+  const labTopicId =
+    currentTopicBySubject[activeSubjectId] || SUBJECTS_BY_ID[activeSubjectId].defaultTopicId;
+
   return (
     <div className="min-h-screen bg-[#f7f8fa] text-slate-900 dark:bg-[#111318] dark:text-slate-100">
       <Navbar />
@@ -55,16 +74,16 @@ export const LandingPage: React.FC = () => {
         <div className="relative z-10 mx-auto max-w-6xl px-4 py-20 sm:py-28">
           <div className="max-w-xl rounded-xl border border-slate-200/80 bg-white/85 p-6 backdrop-blur-md dark:border-zinc-800 dark:bg-[#181b22]/85 sm:p-8">
             <div className="mb-3 inline-block rounded border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-300">
-              6-Unit B.Tech &amp; BCA DSA Curriculum
+              DSA Using C++ (6 Units) • OOPS Using C++ (9 Modules)
             </div>
 
             <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
-              Understand DSA. Don&apos;t Just Memorize It.
+              Master C++ Systems &amp; DSA in 3D.
             </h1>
 
             <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
-              Learn Data Structures and Algorithms through interactive 3D models, deterministic
-              step-by-step animations, and line-synchronized C++ implementations.
+              Learn Data Structures, Algorithms, and Object-Oriented Programming with C++ through
+              interactive 3D models, step-by-step memory visualizations, and runnable C++ code.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -76,11 +95,11 @@ export const LandingPage: React.FC = () => {
                 Start Learning Roadmap
               </Link>
               <Link
-                to="/learn/singly-linked-list-insertion"
+                to={getTopicPath(labTopicId)}
                 className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200"
               >
                 <Box className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                Explore Visualizations
+                Open {SUBJECTS_BY_ID[activeSubjectId].shortTitle} 3D Lab
               </Link>
             </div>
           </div>
@@ -88,10 +107,10 @@ export const LandingPage: React.FC = () => {
           {/* Clean Compact Stats */}
           <div className="mt-10 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: 'Syllabus Units', value: '6' },
+              { label: 'Subjects', value: String(SUBJECTS.length) },
+              { label: 'Units & Modules', value: String(UNITS.length) },
               { label: 'Interactive Topics', value: String(ALL_TOPICS.length) },
-              { label: 'C++ Line Sync', value: 'Live' },
-              { label: 'Practice Quizzes', value: 'Unit + Final' },
+              { label: 'C++ Code Runner', value: 'Live' },
             ].map((s) => (
               <div
                 key={s.label}
@@ -105,51 +124,145 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Six Syllabus Units */}
+      {/* Subject Track Cards */}
+      <section className="mx-auto max-w-6xl px-4 pt-12">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
+              Choose Your Subject
+            </h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Independent structured tracks with dedicated progress tracking, roadmaps, and 3D scenes.
+            </p>
+          </div>
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+          >
+            Subject Dashboard <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {SUBJECTS.map((subj) => {
+            const subjTopics = getTopicsForSubject(subj.id);
+            const subjDone = subjTopics.filter((t) => completedTopicIds.includes(t.id)).length;
+            const pct = Math.round((subjDone / Math.max(1, subjTopics.length)) * 100);
+            const continueId = currentTopicBySubject[subj.id] || subj.defaultTopicId;
+            return (
+              <div
+                key={subj.id}
+                className="clean-panel flex flex-col justify-between rounded-lg p-5 transition hover:border-slate-400 dark:hover:border-zinc-600"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-semibold text-slate-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200">
+                      {subj.sectionCount} {subj.sectionKind === 'module' ? 'Modules' : 'Units'} •{' '}
+                      {subjTopics.length} Topics
+                    </span>
+                    <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                      {pct}% complete
+                    </span>
+                  </div>
+                  <h3 className="mt-3 text-lg font-bold text-slate-900 dark:text-white">
+                    {subj.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    {subj.description}
+                  </p>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Link
+                    to={getTopicPath(continueId)}
+                    onClick={() => setActiveSubjectId(subj.id)}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
+                  >
+                    Continue Learning <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <Link
+                    to="/roadmap"
+                    onClick={() => setActiveSubjectId(subj.id)}
+                    className="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200"
+                  >
+                    View Roadmap
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Subject Syllabus Sections */}
       <section className="mx-auto max-w-6xl px-4 py-14">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold text-slate-900 dark:text-white sm:text-2xl">
-              Complete Six-Unit Syllabus
+              {visibleSubject.title} Syllabus
             </h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Clean structured lessons covering every topic from Big O to Floyd-Warshall.
+              {visibleSubject.sectionCount}{' '}
+              {visibleSubject.sectionKind === 'module' ? 'modules' : 'units'} covering every topic
+              in {visibleSubject.title}.
             </p>
           </div>
-          <Link
-            to="/complexity"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
-          >
-            Complexity Growth Lab <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-zinc-800 dark:bg-[#181b22]">
+              {SUBJECTS.map((subj) => (
+                <button
+                  key={subj.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedSubject(subj.id);
+                    setActiveSubjectId(subj.id);
+                  }}
+                  className={`rounded px-3 py-1 text-xs font-semibold transition ${
+                    selectedSubject === subj.id
+                      ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  {subj.title}
+                </button>
+              ))}
+            </div>
+            <Link
+              to="/complexity"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+            >
+              Complexity Lab <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {UNITS.map((unit) => (
-            <Link
-              key={unit.id}
-              to={`/learn/${unit.topicIds[0]}`}
-              className="clean-panel group flex flex-col justify-between rounded-lg p-5 transition hover:border-slate-400 dark:hover:border-zinc-600"
-            >
-              <div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-blue-600 dark:text-blue-400">
-                    Unit {unit.roman}
-                  </span>
-                  <span className="font-mono text-slate-400">{unit.topicIds.length} topics</span>
+          {visibleUnits.map((unit) => {
+            const label = unit.displayLabel ?? `Unit ${unit.roman}`;
+            return (
+              <Link
+                key={unit.id}
+                to={getTopicPath(unit.topicIds[0])}
+                onClick={() => setActiveSubjectId(unit.subjectId)}
+                className="clean-panel group flex flex-col justify-between rounded-lg p-5 transition hover:border-slate-400 dark:hover:border-zinc-600"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-blue-600 dark:text-blue-400">{label}</span>
+                    <span className="font-mono text-slate-400">{unit.topicIds.length} topics</span>
+                  </div>
+                  <h3 className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
+                    {unit.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    {unit.description}
+                  </p>
                 </div>
-                <h3 className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
-                  {unit.title}
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                  {unit.description}
-                </p>
-              </div>
-              <div className="mt-4 flex items-center gap-1 text-xs font-medium text-slate-700 group-hover:text-blue-600 dark:text-slate-300 dark:group-hover:text-blue-400">
-                Open Unit {unit.roman} <ArrowRight className="h-3.5 w-3.5" />
-              </div>
-            </Link>
-          ))}
+                <div className="mt-4 flex items-center gap-1 text-xs font-medium text-slate-700 group-hover:text-blue-600 dark:text-slate-300 dark:group-hover:text-blue-400">
+                  Open {label} <ArrowRight className="h-3.5 w-3.5" />
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -167,7 +280,7 @@ export const LandingPage: React.FC = () => {
             {FEATURED_DEMOS.map((demo) => (
               <Link
                 key={demo.id}
-                to={`/learn/${demo.id}`}
+                to={getTopicPath(demo.id)}
                 className="clean-panel group rounded-lg p-4 transition hover:border-slate-400 dark:hover:border-zinc-600"
               >
                 <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">

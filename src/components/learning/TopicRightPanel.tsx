@@ -136,9 +136,32 @@ export const TopicRightPanel: React.FC<TopicRightPanelProps> = ({
 
             <section>
               <h4 className="mb-1 text-xs font-semibold text-slate-900 dark:text-white">1. Introduction</h4>
+              {c.definition && (
+                <div className="clean-subtle mb-2 rounded-md p-2.5 text-slate-700 dark:text-slate-200">
+                  <strong>Definition:</strong> {c.definition}
+                </div>
+              )}
               <p className="text-slate-600 dark:text-slate-300">{c.whatIsIt}</p>
               <p className="mt-1.5 text-slate-600 dark:text-slate-300">{c.whyNeedIt}</p>
             </section>
+
+            {c.syntax && (
+              <section>
+                <h4 className="mb-1 text-xs font-semibold text-slate-900 dark:text-white">Syntax</h4>
+                <pre className="clean-subtle overflow-x-auto rounded-md p-2.5 font-mono text-[11px] text-slate-800 dark:text-slate-200">
+                  {c.syntax}
+                </pre>
+              </section>
+            )}
+
+            {c.diagramNote && (
+              <section className="clean-subtle rounded-md p-3">
+                <h4 className="mb-1 text-xs font-semibold text-slate-900 dark:text-white">
+                  Architecture &amp; Memory Note
+                </h4>
+                <p className="text-slate-600 dark:text-slate-300">{c.diagramNote}</p>
+              </section>
+            )}
 
             {c.whereUsed && c.whereUsed.length > 0 && (
               <section>
@@ -205,6 +228,38 @@ export const TopicRightPanel: React.FC<TopicRightPanelProps> = ({
                 </ul>
               </section>
             )}
+
+            {c.revisionNotes && c.revisionNotes.length > 0 && (
+              <section className="clean-subtle rounded-md p-3">
+                <h4 className="mb-1.5 text-xs font-semibold text-slate-900 dark:text-white">
+                  Key Revision Notes
+                </h4>
+                <ul className="space-y-1 text-slate-600 dark:text-slate-300">
+                  {c.revisionNotes.map((rn, i) => (
+                    <li key={i} className="flex gap-2">
+                      <span className="text-blue-600 dark:text-blue-400">•</span>
+                      <span>{rn}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {c.interviewQuestions && c.interviewQuestions.length > 0 && (
+              <section className="space-y-2 border-t border-slate-200 pt-3 dark:border-zinc-800">
+                <h4 className="text-xs font-semibold text-slate-900 dark:text-white">
+                  Exam &amp; Interview Questions
+                </h4>
+                <div className="space-y-2">
+                  {c.interviewQuestions.map((iq, i) => (
+                    <div key={i} className="clean-subtle rounded-md p-2.5">
+                      <div className="font-semibold text-slate-900 dark:text-white">{iq.question}</div>
+                      <div className="mt-1 text-slate-600 dark:text-slate-300">{iq.answer}</div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         )}
 
@@ -216,6 +271,29 @@ export const TopicRightPanel: React.FC<TopicRightPanelProps> = ({
               variables={currentStep.variables}
               inputOutput={c.cppInputOutput}
             />
+
+            {c.codeExplanations && c.codeExplanations.length > 0 && (
+              <section className="space-y-1.5 border-t border-slate-200 pt-3 dark:border-zinc-800">
+                <h4 className="text-xs font-semibold text-slate-900 dark:text-white">
+                  Code Walkthrough
+                </h4>
+                <ul className="space-y-1 text-slate-600 dark:text-slate-300">
+                  {c.codeExplanations.map((line, idx) => (
+                    <li key={idx} className="flex gap-2">
+                      <span className="font-mono text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                        {idx + 1}.
+                      </span>
+                      <span>
+                        <code className="font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-100">
+                          {line.statement}
+                        </code>{' '}
+                        — {line.detail}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             {c.dryRun && (
               <section className="space-y-2 border-t border-slate-200 pt-3 dark:border-zinc-800">

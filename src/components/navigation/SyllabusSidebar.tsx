@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -10,7 +10,15 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { ALL_TOPICS, UNITS } from '../../data/syllabus';
+import {
+  getTopicPath,
+  getTopicsForSubject,
+  getUnitsForSubject,
+  SUBJECTS,
+  SUBJECTS_BY_ID,
+  TOPICS_BY_ID,
+} from '../../data/syllabus';
+import { SubjectId } from '../../types/syllabus';
 import { useAppStore } from '../../store/useAppStore';
 
 interface SyllabusSidebarProps {
@@ -29,6 +37,8 @@ export const SyllabusSidebar: React.FC<SyllabusSidebarProps> = ({
   onToggleMinimize,
 }) => {
   const {
+    activeSubjectId,
+    setActiveSubjectId,
     completedTopicIds,
     expandedUnits,
     toggleUnitExpanded,
@@ -36,11 +46,26 @@ export const SyllabusSidebar: React.FC<SyllabusSidebarProps> = ({
     setSearchQuery,
   } = useAppStore();
   const [filterMode, setFilterMode] = useState<'all' | 'pending' | 'done'>('all');
+  const topicSubject = activeTopicId ? TOPICS_BY_ID[activeTopicId]?.subjectId : undefined;
+  const [sidebarSubject, setSidebarSubject] = useState<SubjectId>(topicSubject ?? activeSubjectId);
+
+  useEffect(() => {
+    if (topicSubject) {
+      setSidebarSubject(topicSubject);
+    }
+  }, [topicSubject]);
+
+  const subjectTopics = useMemo(() => getTopicsForSubject(sidebarSubject), [sidebarSubject]);
+  const subjectDoneCount = useMemo(
+    () => subjectTopics.filter((t) => completedTopicIds.includes(t.id)).length,
+    [subjectTopics, completedTopicIds]
+  );
 
   const filteredByUnit = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return UNITS.map((unit) => {
-      const topics = ALL_TOPICS.filter((t) => t.unitId === unit.id).filter((t) => {
+    return getUnitsForSubject(sidebarSubject).map((unit) => {
+      const topicsInUnit = subjectTopics.filter((t) => t.unitId === unit.id);
+      const topics = topicsInUnit.filter((t) => {
         const matchesQuery =
           !q ||
           t.title.toLowerCase().includes(q) ||
@@ -50,21 +75,21 @@ export const SyllabusSidebar: React.FC<SyllabusSidebarProps> = ({
           filterMode === 'all' || (filterMode === 'done' ? isDone : !isDone);
         return matchesQuery && matchesStatus;
       });
-      const totalInUnit = ALL_TOPICS.filter((t) => t.unitId === unit.id).length;
-      const doneInUnit = ALL_TOPICS.filter(
-        (t) => t.unitId === unit.id && completedTopicIds.includes(t.id)
-      ).length;
+      const totalInUnit = topicsInUnit.length;
+      const doneInUnit = topicsInUnit.filter((t) => completedTopicIds.includes(t.id)).length;
       return { unit, topics, totalInUnit, doneInUnit };
     });
-  }, [searchQuery, filterMode, completedTopicIds]);
+  }, [searchQuery, filterMode, completedTopicIds, sidebarSubject, subjectTopics]);
 
   const content = (
     <div className="flex h-full flex-col bg-white dark:bg-[#181b22]">
       <div className="flex items-center justify-between border-b border-slate-200 px-3.5 py-2.5 dark:border-zinc-800">
         <div>
-          <h2 className="text-xs font-semibold text-slate-900 dark:text-white">Syllabus</h2>
+          <h2 className="text-xs font-semibold text-slate-900 dark:text-white">
+            {SUBJECTS_BY_ID[sidebarSubject].shortTitle} Syllabus
+          </h2>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            {completedTopicIds.length} / {ALL_TOPICS.length} completed
+            {subjectDoneCount} / {subjectTopics.length} completed
           </p>
         </div>
         <div className="flex items-center gap-1">
@@ -93,6 +118,28 @@ export const SyllabusSidebar: React.FC<SyllabusSidebarProps> = ({
       </div>
 
       <div className="space-y-2 border-b border-slate-200 p-2.5 dark:border-zinc-800">
+        <div className="grid grid-cols-2 gap-1 rounded-md border border-slate-200 bg-slate-50 p-0.5 dark:border-zinc-700 dark:bg-zinc-900">
+          {SUBJECTS.map((subj) => {
+            const active = subj.id === sidebarSubject;
+            return (
+              <button
+                key={subj.id}
+                type="button"
+                onClick={() => {
+                  setSidebarSubject(subj.id);
+                  setActiveSubjectId(subj.id);
+                }}
+                className={`rounded py-1 text-[11px] font-semibold transition ${
+                  active
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-zinc-700 dark:text-white'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                {subj.shortTitle}
+              </button>
+            );
+          })}
+        </div>
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
           <input
@@ -136,7 +183,7 @@ export const SyllabusSidebar: React.FC<SyllabusSidebarProps> = ({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="font-semibold text-slate-500 dark:text-slate-400">
-                      Unit {unit.roman}
+                      {unit.displayLabel ?? `Unit ${unit.roman}`}
                     </span>
                     <span className="font-mono text-slate-400">
                       {doneInUnit}/{totalInUnit}
@@ -161,7 +208,7 @@ export const SyllabusSidebar: React.FC<SyllabusSidebarProps> = ({
                     return (
                       <li key={topic.id}>
                         <Link
-                          to={`/learn/${topic.id}`}
+                          to={getTopicPath(topic)}
                           onClick={() => onCloseMobile?.()}
                           className={`flex items-center gap-2 rounded px-2 py-1.5 text-xs transition ${
                             isActive

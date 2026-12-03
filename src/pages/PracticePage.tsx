@@ -1,25 +1,53 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Box, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { QUIZ_QUESTIONS } from '../data/questions/quizzes';
-import { UNITS } from '../data/syllabus';
-import { UnitId } from '../types/syllabus';
+import {
+  getTopicPath,
+  getUnitsForSubject,
+  SUBJECTS,
+  SUBJECTS_BY_ID,
+} from '../data/syllabus';
+import { SubjectId, UnitId } from '../types/syllabus';
 import { Navbar } from '../components/layout/Navbar';
 import { useAppStore } from '../store/useAppStore';
 
 export const PracticePage: React.FC = () => {
-  const { recordQuizScore, quizScores } = useAppStore();
-  const [selectedScope, setSelectedScope] = useState<UnitId | 'final'>('unit-1');
+  const { activeSubjectId, setActiveSubjectId, recordQuizScore, quizScores } = useAppStore();
+  const fullKeyForSubject = (subj: SubjectId) => (subj === 'oops' ? 'oops-all' : 'all');
+  const firstUnitForSubject = (subj: SubjectId) => getUnitsForSubject(subj)[0]?.id ?? 'unit-1';
+
+  const [selectedScope, setSelectedScope] = useState<UnitId | 'all' | 'oops-all'>(() =>
+    firstUnitForSubject(activeSubjectId)
+  );
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [arrangedSteps, setArrangedSteps] = useState<Record<string, string[]>>({});
   const [submitted, setSubmitted] = useState(false);
 
+  const subjectUnits = useMemo(() => getUnitsForSubject(activeSubjectId), [activeSubjectId]);
+  const subjectQuestions = useMemo(
+    () => QUIZ_QUESTIONS.filter((q) => (q.subjectId ?? 'dsa') === activeSubjectId),
+    [activeSubjectId]
+  );
+  const activeFullKey = fullKeyForSubject(activeSubjectId);
+  const activeSubject = SUBJECTS_BY_ID[activeSubjectId];
+
+  useEffect(() => {
+    const validScopes = new Set([...subjectUnits.map((u) => u.id), activeFullKey]);
+    if (!validScopes.has(selectedScope)) {
+      setSelectedScope(firstUnitForSubject(activeSubjectId));
+      setAnswers({});
+      setArrangedSteps({});
+      setSubmitted(false);
+    }
+  }, [activeSubjectId, subjectUnits, activeFullKey, selectedScope]);
+
   const questions = useMemo(
     () =>
-      selectedScope === 'final'
-        ? QUIZ_QUESTIONS
-        : QUIZ_QUESTIONS.filter((q) => q.unitId === selectedScope),
-    [selectedScope]
+      selectedScope === 'all' || selectedScope === 'oops-all'
+        ? subjectQuestions
+        : subjectQuestions.filter((q) => q.unitId === selectedScope),
+    [selectedScope, subjectQuestions]
   );
 
   const getOrder = (qId: string, initial?: string[]) => {
@@ -54,7 +82,7 @@ export const PracticePage: React.FC = () => {
     recordQuizScore(selectedScope, computeScore(), questions.length);
   };
 
-  const handleReset = (scope: UnitId | 'final') => {
+  const handleReset = (scope: UnitId | 'all' | 'oops-all') => {
     setSelectedScope(scope);
     setAnswers({});
     setArrangedSteps({});
@@ -68,13 +96,39 @@ export const PracticePage: React.FC = () => {
       <Navbar />
 
       <main className="mx-auto max-w-4xl space-y-5 px-4 py-8">
+        {/* Subject Switcher */}
+        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-zinc-800 dark:bg-[#181b22]">
+          {SUBJECTS.map((subj) => {
+            const active = subj.id === activeSubjectId;
+            return (
+              <button
+                key={subj.id}
+                type="button"
+                onClick={() => {
+                  setActiveSubjectId(subj.id);
+                  handleReset(firstUnitForSubject(subj.id));
+                }}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                {subj.title}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Practice &amp; Assessment
+              {activeSubject.title} Practice &amp; Assessment
             </h1>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Unit-wise quizzes and complete 6-unit syllabus assessment.
+              {activeSubject.sectionKind === 'module'
+                ? 'Module-wise quizzes and complete 9-module OOPS Using C++ assessment.'
+                : 'Unit-wise quizzes and complete 6-unit DSA syllabus assessment.'}
             </p>
           </div>
           {quizScores[selectedScope] && (
@@ -85,7 +139,7 @@ export const PracticePage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {UNITS.map((u) => (
+          {subjectUnits.map((u) => (
             <button
               key={u.id}
               type="button"
@@ -96,19 +150,19 @@ export const PracticePage: React.FC = () => {
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-300'
               }`}
             >
-              Unit {u.roman}
+              {u.displayLabel ?? `Unit ${u.roman}`}
             </button>
           ))}
           <button
             type="button"
-            onClick={() => handleReset('final')}
+            onClick={() => handleReset(activeFullKey)}
             className={`rounded-md border px-3.5 py-1.5 text-xs font-semibold transition ${
-              selectedScope === 'final'
+              selectedScope === activeFullKey
                 ? 'border-blue-600 bg-blue-600 text-white'
                 : 'border-slate-200 bg-white text-blue-600 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-blue-400'
             }`}
           >
-            Final Assessment ({QUIZ_QUESTIONS.length})
+            Final {activeSubject.shortTitle} Assessment ({subjectQuestions.length})
           </button>
         </div>
 
@@ -128,7 +182,7 @@ export const PracticePage: React.FC = () => {
                   </span>
                   {q.relatedTopicId && (
                     <Link
-                      to={`/learn/${q.relatedTopicId}`}
+                      to={getTopicPath(q.relatedTopicId)}
                       className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:underline dark:text-blue-400"
                     >
                       <Box className="h-3 w-3" /> Open 3D Lab

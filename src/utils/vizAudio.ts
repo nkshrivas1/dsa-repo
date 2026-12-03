@@ -125,6 +125,15 @@ function extractHighlightsAndNoteIndex(state: AnyVizState, stepIndex: number): {
       ];
       noteIndex = Math.min(PENTATONIC_HZ.length - 1, state.visited.length % PENTATONIC_HZ.length);
       break;
+    case 'oop':
+      highlights = [
+        ...state.boxes.map((b) => b.highlight),
+        ...state.links.map((l) => l.highlight ?? 'default'),
+      ];
+      break;
+    case 'dp':
+      highlights = state.cells.map((c) => c.highlight);
+      break;
     default:
       highlights = ['active'];
   }

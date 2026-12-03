@@ -1,4 +1,4 @@
-import { UnitId } from './syllabus';
+import { SubjectId, UnitId } from './syllabus';
 
 export type QuestionType =
   | 'mcq'
@@ -11,6 +11,7 @@ export type QuestionType =
 
 export interface QuizQuestion {
   id: string;
+  subjectId?: SubjectId;
   unitId: UnitId | 'final';
   topicId: string;
   type: QuestionType;

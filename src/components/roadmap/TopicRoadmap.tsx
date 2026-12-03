@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Clock } from 'lucide-react';
-import { ALL_TOPICS, TOPICS_BY_ID } from '../../data/syllabus';
+import { ALL_TOPICS, getTopicPath, TOPICS_BY_ID } from '../../data/syllabus';
 import { TOPIC_RESOURCES } from '../../data/resources/dsaResources';
+import { getOopTopicResource } from '../../data/resources/oopsResources';
 import { TopicProgressStatus, UnitDefinition } from '../../types/syllabus';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -30,11 +31,19 @@ const STAGE_LABEL: Record<TopicProgressStatus, { text: string; cls: string }> = 
 };
 
 export const TopicRoadmap: React.FC<Props> = ({ unit }) => {
-  const { completedTopicIds, topicStages, setTopicStage, problemStatuses } = useAppStore();
+  const {
+    completedTopicIds,
+    topicStages,
+    setTopicStage,
+    problemStatuses,
+    setActiveSubjectId,
+  } = useAppStore();
   const unitTopics = ALL_TOPICS.filter((t) => t.unitId === unit.id);
   const doneCount = unitTopics.filter((t) => completedTopicIds.includes(t.id)).length;
   const pct = Math.round((doneCount / Math.max(1, unitTopics.length)) * 100);
   const nextTopic = unitTopics.find((t) => !completedTopicIds.includes(t.id)) ?? unitTopics[0];
+  const sectionLabel = unit.displayLabel ?? `Unit ${unit.roman}`;
+  const sectionKindLabel = unit.subjectId === 'oops' ? 'Module' : 'Unit';
 
   const getStage = (id: string): TopicProgressStatus => {
     if (completedTopicIds.includes(id)) return 'completed';
@@ -49,7 +58,7 @@ export const TopicRoadmap: React.FC<Props> = ({ unit }) => {
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className={`rounded border px-2 py-0.5 font-semibold ${unit.badgeClass}`}>
-                Unit {unit.roman}
+                {sectionLabel}
               </span>
               <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
                 <Clock className="h-3.5 w-3.5" /> ~{unit.estimatedHours} hrs
@@ -67,18 +76,19 @@ export const TopicRoadmap: React.FC<Props> = ({ unit }) => {
           <div className="flex flex-wrap gap-2">
             {nextTopic && (
               <Link
-                to={`/learn/${nextTopic.id}`}
+                to={getTopicPath(nextTopic)}
                 className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
               >
-                {doneCount === 0 ? 'Start Unit' : 'Continue Unit'}
+                {doneCount === 0 ? `Start ${sectionKindLabel}` : `Continue ${sectionKindLabel}`}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
             <Link
               to="/practice"
+              onClick={() => setActiveSubjectId(unit.subjectId)}
               className="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200"
             >
-              Unit Assessment
+              {sectionKindLabel} Assessment
             </Link>
           </div>
         </div>
@@ -118,10 +128,15 @@ export const TopicRoadmap: React.FC<Props> = ({ unit }) => {
           const stage = getStage(topic.id);
           const stageInfo = STAGE_LABEL[stage];
           const res = TOPIC_RESOURCES[topic.id];
+          const oopsRes =
+            topic.subjectId === 'oops'
+              ? getOopTopicResource(topic.id, topic.unitNumber, topic.title, topic.difficulty)
+              : undefined;
           const lcSolved = (res?.leetcodeProblems ?? []).filter(
             (p) => problemStatuses[p.id] === 'solved'
           ).length;
           const lcTotal = res?.leetcodeProblems.length ?? 0;
+          const customCount = oopsRes?.customExercises?.length ?? 0;
 
           return (
             <div
@@ -134,7 +149,7 @@ export const TopicRoadmap: React.FC<Props> = ({ unit }) => {
                     {unit.number}.{idx + 1}
                   </span>
                   <Link
-                    to={`/learn/${topic.id}`}
+                    to={getTopicPath(topic)}
                     className="font-semibold text-slate-900 hover:text-blue-600 dark:text-white dark:hover:text-blue-400"
                   >
                     {topic.title}
@@ -167,6 +182,14 @@ export const TopicRoadmap: React.FC<Props> = ({ unit }) => {
                       </span>
                     </>
                   )}
+                  {customCount > 0 && (
+                    <>
+                      <span>•</span>
+                      <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                        {customCount} C++ Exercises
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -184,7 +207,7 @@ export const TopicRoadmap: React.FC<Props> = ({ unit }) => {
                 </select>
 
                 <Link
-                  to={`/learn/${topic.id}`}
+                  to={getTopicPath(topic)}
                   className="rounded border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:border-blue-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200"
                 >
                   Study
