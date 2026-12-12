@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Navbar } from '../components/layout/Navbar';
+import { usePageSeo } from '../utils/seo';
 
 const COMPLEXITY_CLASSES = [
   { id: 'O(1)', label: 'O(1) Constant', color: '#059669', fn: () => 1 },
@@ -34,6 +35,13 @@ const ALGORITHM_TABLE = [
 export const ComplexityPage: React.FC = () => {
   const [n, setN] = useState(16);
   const [enabled, setEnabled] = useState<string[]>(COMPLEXITY_CLASSES.map((c) => c.id));
+
+  usePageSeo({
+    title: 'Algorithm Complexity Analysis & Growth Lab | DSAverse',
+    description:
+      'Compare O(1), O(log n), O(n), O(n log n), O(n²), and O(2ⁿ) runtime growth curves and algorithm time/space complexity reference tables.',
+    canonicalPath: '/complexity',
+  });
 
   const toggleCurve = (id: string) => {
     setEnabled((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));

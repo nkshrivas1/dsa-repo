@@ -33,6 +33,7 @@ import { VisualizerStage } from '../components/visualization/VisualizerStage';
 import { TopicRightPanel } from '../components/learning/TopicRightPanel';
 import { PrerequisiteLinks } from '../components/learning/PrerequisiteLinks';
 import { ResourceLinks } from '../components/learning/ResourceLinks';
+import { usePageSeo } from '../utils/seo';
 
 interface TopicLearnPageProps {
   expectedSubject?: SubjectId;
@@ -67,6 +68,12 @@ export const TopicLearnPage: React.FC<TopicLearnPageProps> = ({ expectedSubject 
   const subject = SUBJECTS_BY_ID[topicSubjectId];
   const unit = UNITS.find((u) => u.id === topic.unitId) ?? UNITS[0];
   const { prev, next } = getAdjacentTopics(topic.id);
+
+  usePageSeo({
+    title: `${topic.title} — ${subject.shortTitle} 3D Visualizer | DSAverse`,
+    description: topic.content.whatIsIt,
+    canonicalPath: getTopicPath(topic),
+  });
 
   const isCompleted = completedTopicIds.includes(topic.id);
 

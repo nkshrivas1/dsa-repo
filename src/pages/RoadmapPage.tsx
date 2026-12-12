@@ -14,6 +14,7 @@ import { getOopTopicResource } from '../data/resources/oopsResources';
 import { Navbar } from '../components/layout/Navbar';
 import { TopicRoadmap } from '../components/roadmap/TopicRoadmap';
 import { useAppStore } from '../store/useAppStore';
+import { usePageSeo } from '../utils/seo';
 
 export const RoadmapPage: React.FC = () => {
   const {
@@ -26,6 +27,12 @@ export const RoadmapPage: React.FC = () => {
   } = useAppStore();
 
   const subject = SUBJECTS_BY_ID[activeSubjectId];
+
+  usePageSeo({
+    title: `${subject.title} Learning Roadmap | DSAverse`,
+    description: `Follow the structured ${subject.sectionCount}-${subject.sectionKind} ${subject.title} curriculum roadmap with 3D lessons, practice problems, and quizzes.`,
+    canonicalPath: '/roadmap',
+  });
   const subjectUnits = getUnitsForSubject(activeSubjectId);
   const subjectTopics = getTopicsForSubject(activeSubjectId);
 

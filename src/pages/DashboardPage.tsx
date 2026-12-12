@@ -13,6 +13,7 @@ import {
 } from '../data/syllabus';
 import { Navbar } from '../components/layout/Navbar';
 import { useAppStore } from '../store/useAppStore';
+import { usePageSeo } from '../utils/seo';
 
 export const DashboardPage: React.FC = () => {
   const {
@@ -24,6 +25,13 @@ export const DashboardPage: React.FC = () => {
     quizScores,
   } = useAppStore();
   const [query, setQuery] = useState('');
+
+  usePageSeo({
+    title: 'Subject Dashboard — DSA & OOPS Using C++ | DSAverse',
+    description:
+      'Track your topic completion, practice assessments, and jump into DSA Using C++, OOPS Using C++, and CSE 408 DAA MCQs.',
+    canonicalPath: '/dashboard',
+  });
 
   const activeSubject = SUBJECTS_BY_ID[activeSubjectId];
   const subjectUnits = getUnitsForSubject(activeSubjectId);
@@ -233,7 +241,7 @@ export const DashboardPage: React.FC = () => {
               <span className="text-sm font-normal text-slate-400"> / {subjectUnits.length + 1}</span>
             </div>
             <Link to="/practice" className="mt-0.5 inline-block text-xs text-blue-600 hover:underline dark:text-blue-400">
-              Go to Quizzes →
+              Practice &amp; DAA MCQs →
             </Link>
           </div>
         </div>

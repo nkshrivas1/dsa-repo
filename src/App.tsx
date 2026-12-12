@@ -51,6 +51,10 @@ export function App() {
           <Route path="/learn/:topicId" element={<TopicLearnPage />} />
           <Route path="/complexity" element={<ComplexityPage />} />
           <Route path="/practice" element={<PracticePage />} />
+          <Route path="/practice/dsa" element={<PracticePage initialTrack="dsa" />} />
+          <Route path="/practice/oops" element={<PracticePage initialTrack="oops" />} />
+          <Route path="/practice/daa" element={<PracticePage initialTrack="daa" />} />
+          <Route path="/practice/daa/:unitSlug" element={<PracticePage initialTrack="daa" />} />
           <Route path="/roadmap" element={<RoadmapPage />} />
           <Route path="/tracker" element={<PracticeTrackerPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

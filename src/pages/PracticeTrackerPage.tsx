@@ -14,6 +14,7 @@ import { ProblemDifficulty, ProblemStatus, UnitId } from '../types/syllabus';
 import { Navbar } from '../components/layout/Navbar';
 import { ProblemDifficultyBadge } from '../components/learning/ProblemDifficultyBadge';
 import { useAppStore } from '../store/useAppStore';
+import { usePageSeo } from '../utils/seo';
 
 export const PracticeTrackerPage: React.FC = () => {
   const {
@@ -27,6 +28,13 @@ export const PracticeTrackerPage: React.FC = () => {
   const [unitFilter, setUnitFilter] = useState<UnitId | 'all'>('all');
   const [diffFilter, setDiffFilter] = useState<ProblemDifficulty | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<ProblemStatus | 'all'>('all');
+
+  usePageSeo({
+    title: 'Personal Practice Tracker — LeetCode & OOPS Exercises | DSAverse',
+    description:
+      'Track solved LeetCode problems, revision status, and unit-wise assessment scores across DSA and OOPS Using C++.',
+    canonicalPath: '/tracker',
+  });
 
   const dsaUnits = useMemo(() => getUnitsForSubject('dsa'), []);
   const oopsModules = useMemo(() => getUnitsForSubject('oops'), []);

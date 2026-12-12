@@ -23,3 +23,32 @@ export interface QuizQuestion {
   explanation: string;
   relatedTopicId?: string;
 }
+
+export interface DaaTopicMeta {
+  code: string;
+  title: string;
+  unitId: string;
+  relatedTopicId?: string;
+}
+
+export interface DaaUnitMeta {
+  id: string;
+  number: number;
+  roman: string;
+  title: string;
+  subtitle: string;
+  topics: DaaTopicMeta[];
+}
+
+export interface DaaMcqQuestion {
+  id: string;
+  number: number;
+  unitId: string;
+  topicCode: string;
+  topicTitle: string;
+  prompt: string;
+  options: [string, string, string, string];
+  correctIndex: 0 | 1 | 2 | 3;
+  explanation: string;
+  relatedTopicId?: string;
+}

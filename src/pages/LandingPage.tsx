@@ -14,6 +14,7 @@ import { SubjectId } from '../types/syllabus';
 import { Navbar } from '../components/layout/Navbar';
 import { HeroScene3D } from '../components/visualization/HeroScene3D';
 import { useAppStore } from '../store/useAppStore';
+import { usePageSeo } from '../utils/seo';
 
 const FEATURED_DEMOS = [
   {
@@ -58,6 +59,13 @@ export const LandingPage: React.FC = () => {
   const { activeSubjectId, setActiveSubjectId, completedTopicIds, currentTopicBySubject } =
     useAppStore();
   const [selectedSubject, setSelectedSubject] = useState<SubjectId>(activeSubjectId);
+
+  usePageSeo({
+    title: 'DSAverse — Interactive 3D DSA, OOPS & DAA Practice Platform',
+    description:
+      'Master Data Structures, Algorithms, OOPS in C++, and CSE 408 Design & Analysis of Algorithms (DAA) with interactive 3D visualizations, C++ code runner, and 180+ MCQs.',
+    canonicalPath: '/',
+  });
 
   const visibleSubject = SUBJECTS_BY_ID[selectedSubject];
   const visibleUnits = getUnitsForSubject(selectedSubject);
@@ -191,6 +199,34 @@ export const LandingPage: React.FC = () => {
             );
           })}
         </div>
+
+        {/* Dedicated DAA MCQ Practice Banner */}
+        <div className="clean-panel mt-4 flex flex-wrap items-center justify-between gap-4 rounded-lg p-5">
+          <div className="max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-semibold text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-300">
+                CSE 408 • Exam Question Bank
+              </span>
+              <span className="font-mono text-slate-500 dark:text-slate-400">
+                6 Units • 36 Topics • 180 MCQs
+              </span>
+            </div>
+            <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-white">
+              Design &amp; Analysis of Algorithms (DAA) MCQ Practice
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Practice unit-wise and topic-wise MCQs covering Asymptotic Analysis, Recurrences,
+              String Matching (KMP &amp; Rabin-Karp), Dynamic Programming, Graph Algorithms,
+              Backtracking, Branch &amp; Bound, and Complexity Classes with detailed explanations.
+            </p>
+          </div>
+          <Link
+            to="/practice/daa"
+            className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
+          >
+            Practice 180 DAA MCQs <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </section>
 
       {/* Subject Syllabus Sections */}
@@ -304,12 +340,13 @@ export const LandingPage: React.FC = () => {
             <span className="font-semibold text-slate-800 dark:text-slate-200">DSAverse</span> —
             Interactive 3D Data Structures &amp; Algorithms Learning Platform
           </div>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             <Link to="/roadmap" className="hover:text-slate-900 dark:hover:text-white">Roadmap</Link>
             <Link to="/dashboard" className="hover:text-slate-900 dark:hover:text-white">Dashboard</Link>
             <Link to="/tracker" className="hover:text-slate-900 dark:hover:text-white">Practice Tracker</Link>
             <Link to="/complexity" className="hover:text-slate-900 dark:hover:text-white">Complexity</Link>
-            <Link to="/practice" className="hover:text-slate-900 dark:hover:text-white">Quiz</Link>
+            <Link to="/practice" className="hover:text-slate-900 dark:hover:text-white">Practice</Link>
+            <Link to="/practice/daa" className="hover:text-slate-900 dark:hover:text-white">DAA MCQs</Link>
           </div>
         </div>
       </footer>
