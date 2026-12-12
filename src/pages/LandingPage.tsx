@@ -208,23 +208,23 @@ export const LandingPage: React.FC = () => {
                 CSE 408 • Exam Question Bank
               </span>
               <span className="font-mono text-slate-500 dark:text-slate-400">
-                6 Units • 36 Topics • 180 MCQs
+                6 Units • 36 Topics • 180 MCQs + 18 Numericals
               </span>
             </div>
             <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-white">
-              Design &amp; Analysis of Algorithms (DAA) MCQ Practice
+              Design &amp; Analysis of Algorithms (DAA) Practice Bank
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              Practice unit-wise and topic-wise MCQs covering Asymptotic Analysis, Recurrences,
-              String Matching (KMP &amp; Rabin-Karp), Dynamic Programming, Graph Algorithms,
-              Backtracking, Branch &amp; Bound, and Complexity Classes with detailed explanations.
+              Practice unit-wise MCQs and worked numerical problems covering Asymptotic Analysis,
+              Recurrences, String Matching (KMP &amp; Rabin-Karp), Dynamic Programming, Graph
+              Algorithms, Backtracking, Branch &amp; Bound, and Complexity Classes.
             </p>
           </div>
           <Link
             to="/practice/daa"
             className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
           >
-            Practice 180 DAA MCQs <ArrowRight className="h-3.5 w-3.5" />
+            Practice 198 DAA Questions <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </section>

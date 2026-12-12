@@ -40,15 +40,20 @@ export interface DaaUnitMeta {
   topics: DaaTopicMeta[];
 }
 
+export type DaaQuestionFormat = 'mcq' | 'numerical';
+
 export interface DaaMcqQuestion {
   id: string;
   number: number;
   unitId: string;
   topicCode: string;
   topicTitle: string;
+  questionFormat?: DaaQuestionFormat;
   prompt: string;
-  options: [string, string, string, string];
-  correctIndex: 0 | 1 | 2 | 3;
+  options?: [string, string, string, string];
+  correctIndex?: 0 | 1 | 2 | 3;
+  numericalAnswer?: number;
+  answerUnit?: string;
   explanation: string;
   relatedTopicId?: string;
 }

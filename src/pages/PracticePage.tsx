@@ -12,7 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { QUIZ_QUESTIONS } from '../data/questions/quizzes';
-import { DAA_UNITS } from '../data/questions/daaMcqs';
+import { DAA_MCQS, DAA_UNITS } from '../data/questions/daaMcqs';
 import {
   getTopicPath,
   getUnitsForSubject,
@@ -93,21 +93,21 @@ export const PracticePage: React.FC<PracticePageProps> = ({ initialTrack }) => {
     if (resolvedTrack === 'daa') {
       const unitPart = activeDaaUnit
         ? `Unit ${activeDaaUnit.roman}: ${activeDaaUnit.title}`
-        : 'All 6 Units & 36 Topics (180 Questions)';
+        : `All 6 Units & 36 Topics (${DAA_MCQS.length} Questions)`;
       const path = activeDaaUnit
         ? `/practice/daa/unit-${activeDaaUnit.number}`
         : '/practice/daa';
 
       return {
         title: activeDaaUnit
-          ? `DAA MCQs Unit ${activeDaaUnit.roman}: ${activeDaaUnit.title} | CSE 408 | DSAverse`
-          : 'CSE 408 DAA MCQs — 180 Unit-Wise & Topic-Wise Questions | DSAverse',
+          ? `DAA MCQs & Numericals Unit ${activeDaaUnit.roman}: ${activeDaaUnit.title} | CSE 408 | DSAverse`
+          : `CSE 408 DAA MCQs & Numericals — ${DAA_MCQS.length} Questions | DSAverse`,
         description: activeDaaUnit
-          ? `Practice 30 CSE 408 Design & Analysis of Algorithms (DAA) MCQs for ${unitPart} with detailed explanations and instant feedback.`
-          : 'Practice 180 high-yield CSE 408 Design & Analysis of Algorithms (DAA) MCQs across Asymptotic Analysis, Recurrences, String Matching, Dynamic Programming, Graph Algorithms, Backtracking, Branch & Bound, and NP-Completeness.',
+          ? `Practice 33 CSE 408 Design & Analysis of Algorithms (DAA) MCQs and numerical problems for ${unitPart} with step-by-step solutions.`
+          : `Practice ${DAA_MCQS.length} high-yield CSE 408 Design & Analysis of Algorithms (DAA) MCQs and worked numerical problems across Asymptotic Analysis, Recurrences, String Matching, Dynamic Programming, Graph Algorithms, Backtracking, Branch & Bound, and NP-Completeness.`,
         canonicalPath: path,
         keywords:
-          'DAA MCQs, CSE 408 MCQ question bank, Design and Analysis of Algorithms quiz, asymptotic notation MCQs, dynamic programming MCQs, KMP Rabin Karp MCQs, NP-complete MCQs',
+          'DAA MCQs, DAA numerical problems, CSE 408 MCQ question bank, Design and Analysis of Algorithms quiz, 0/1 Knapsack numerical, Matrix Chain Multiplication numerical, Floyd-Warshall numerical, NP-complete MCQs',
         jsonLd: [
           {
             '@context': 'https://schema.org',
@@ -118,7 +118,9 @@ export const PracticePage: React.FC<PracticePageProps> = ({ initialTrack }) => {
               '@type': 'Thing',
               name: 'Design and Analysis of Algorithms (DAA)',
             },
-            numberOfQuestions: activeDaaUnit ? 30 : 180,
+            numberOfQuestions: activeDaaUnit
+              ? DAA_MCQS.filter((q) => q.unitId === activeDaaUnit.id).length
+              : DAA_MCQS.length,
             url: `${SITE_ORIGIN}${path}`,
           },
           {
@@ -228,8 +230,8 @@ export const PracticePage: React.FC<PracticePageProps> = ({ initialTrack }) => {
                 Practice &amp; Assessment Hub
               </h1>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-                Choose a track below: interactive DSA &amp; OOPS C++ quizzes or the 180-question
-                CSE 408 DAA MCQ bank.
+                Choose a track below: interactive DSA &amp; OOPS C++ quizzes or the{' '}
+                {DAA_MCQS.length}-question CSE 408 DAA MCQ &amp; numerical bank.
               </p>
             </div>
           </div>
@@ -336,7 +338,7 @@ export const PracticePage: React.FC<PracticePageProps> = ({ initialTrack }) => {
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    6 Units • 36 Topics • Exam Bank
+                    6 Units • 36 Topics • MCQs + Numericals
                   </div>
                 </div>
               </div>
@@ -347,7 +349,7 @@ export const PracticePage: React.FC<PracticePageProps> = ({ initialTrack }) => {
                     : 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'
                 }`}
               >
-                180 Qs
+                {DAA_MCQS.length} Qs
               </span>
             </Link>
           </nav>
@@ -382,7 +384,7 @@ export const PracticePage: React.FC<PracticePageProps> = ({ initialTrack }) => {
                   className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/15 dark:text-blue-300"
                 >
                   <BookMarked className="h-3.5 w-3.5" />
-                  Try 180 DAA MCQs →
+                  Try {DAA_MCQS.length} DAA MCQs &amp; Numericals →
                 </Link>
               </div>
             </div>

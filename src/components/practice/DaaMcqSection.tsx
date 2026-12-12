@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BookOpen,
   Box,
+  Calculator,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -16,9 +17,15 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { DAA_COURSE_TITLE, DAA_MCQS, DAA_UNITS } from '../../data/questions/daaMcqs';
+import {
+  DAA_COURSE_TITLE,
+  DAA_MCQS,
+  DAA_NUMERICAL_QUESTIONS,
+  DAA_UNITS,
+} from '../../data/questions/daaMcqs';
 import { getTopicPath } from '../../data/syllabus';
 import { useAppStore } from '../../store/useAppStore';
+import { DaaMcqQuestion } from '../../types/assessment';
 
 interface DaaMcqSectionProps {
   unitSlug?: string;
@@ -38,6 +45,7 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
   }, [unitSlug]);
 
   const [selectedTopicCode, setSelectedTopicCode] = useState<string>('all');
+  const [formatFilter, setFormatFilter] = useState<'all' | 'mcq' | 'numerical'>('all');
   const [expandedUnits, setExpandedUnits] = useState<Record<string, boolean>>(() => ({
     'daa-unit-1': true,
     'daa-unit-2': false,
@@ -50,6 +58,8 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
   const [showAllAnswers, setShowAllAnswers] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [numericalInputs, setNumericalInputs] = useState<Record<string, string>>({});
+  const [checkedNumerical, setCheckedNumerical] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
   const [page, setPage] = useState(1);
 
@@ -64,7 +74,7 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
 
   useEffect(() => {
     setPage(1);
-  }, [selectedTopicCode, searchQuery]);
+  }, [selectedTopicCode, formatFilter, searchQuery]);
 
   const activeUnit = useMemo(
     () => DAA_UNITS.find((u) => u.id === resolvedUnitId) ?? null,
@@ -76,11 +86,29 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
     return activeUnit.topics.find((t) => t.code === selectedTopicCode) ?? null;
   }, [activeUnit, selectedTopicCode]);
 
-  const filteredQuestions = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+  const scopeQuestions = useMemo(() => {
     return DAA_MCQS.filter((item) => {
       if (resolvedUnitId !== 'all' && item.unitId !== resolvedUnitId) return false;
       if (selectedTopicCode !== 'all' && item.topicCode !== selectedTopicCode) return false;
+      return true;
+    });
+  }, [resolvedUnitId, selectedTopicCode]);
+
+  const scopeFormatCounts = useMemo(() => {
+    let mcq = 0;
+    let numerical = 0;
+    scopeQuestions.forEach((q) => {
+      if (q.questionFormat === 'numerical') numerical++;
+      else mcq++;
+    });
+    return { all: scopeQuestions.length, mcq, numerical };
+  }, [scopeQuestions]);
+
+  const filteredQuestions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return scopeQuestions.filter((item) => {
+      const fmt = item.questionFormat ?? 'mcq';
+      if (formatFilter !== 'all' && fmt !== formatFilter) return false;
       if (!q) return true;
       return (
         `q${item.number}`.includes(q) ||
@@ -88,10 +116,10 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
         item.prompt.toLowerCase().includes(q) ||
         item.topicTitle.toLowerCase().includes(q) ||
         item.explanation.toLowerCase().includes(q) ||
-        item.options.some((opt) => opt.toLowerCase().includes(q))
+        (item.options?.some((opt) => opt.toLowerCase().includes(q)) ?? false)
       );
     });
-  }, [resolvedUnitId, selectedTopicCode, searchQuery]);
+  }, [scopeQuestions, formatFilter, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -100,27 +128,47 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
     return filteredQuestions.slice(start, start + PAGE_SIZE);
   }, [filteredQuestions, safePage]);
 
+  const isQuestionAnswered = (q: DaaMcqQuestion): boolean => {
+    if (q.questionFormat === 'numerical') {
+      const hasInput = (numericalInputs[q.id] ?? '').trim() !== '';
+      return mode === 'study' ? Boolean(checkedNumerical[q.id]) && hasInput : hasInput;
+    }
+    return answers[q.id] !== undefined;
+  };
+
+  const isQuestionCorrect = (q: DaaMcqQuestion): boolean => {
+    if (q.questionFormat === 'numerical') {
+      const raw = (numericalInputs[q.id] ?? '').trim();
+      if (!raw) return false;
+      const parsed = Number(raw);
+      return !Number.isNaN(parsed) && Math.abs(parsed - (q.numericalAnswer ?? 0)) < 1e-6;
+    }
+    return answers[q.id] === q.correctIndex;
+  };
+
   const scopeKey =
-    selectedTopicCode !== 'all'
+    formatFilter === 'numerical' && resolvedUnitId === 'all'
+      ? 'daa-numerical-all'
+      : selectedTopicCode !== 'all'
       ? `daa-topic-${selectedTopicCode}`
       : resolvedUnitId !== 'all'
       ? resolvedUnitId
       : 'daa-all';
 
-  const scoreCount = useMemo(() => {
-    return filteredQuestions.reduce((acc, q) => {
-      return acc + (answers[q.id] === q.correctIndex ? 1 : 0);
-    }, 0);
-  }, [filteredQuestions, answers]);
-
-  const answeredInScope = useMemo(
-    () => filteredQuestions.filter((q) => answers[q.id] !== undefined).length,
-    [filteredQuestions, answers]
+  const scoreCount = useMemo(
+    () => filteredQuestions.reduce((acc, q) => acc + (isQuestionCorrect(q) ? 1 : 0), 0),
+    [filteredQuestions, answers, numericalInputs]
   );
 
-  const handleSelectUnit = (unitId: string) => {
+  const answeredInScope = useMemo(
+    () => filteredQuestions.filter((q) => isQuestionAnswered(q)).length,
+    [filteredQuestions, answers, numericalInputs, checkedNumerical, mode]
+  );
+
+  const handleSelectUnit = (unitId: string, nextFormat?: 'all' | 'mcq' | 'numerical') => {
     setSelectedTopicCode('all');
     setSubmitted(false);
+    if (nextFormat) setFormatFilter(nextFormat);
     if (unitId === 'all') {
       navigate('/practice/daa');
     } else {
@@ -143,17 +191,36 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
     setAnswers((prev) => ({ ...prev, [questionId]: optionIdx }));
   };
 
+  const handleNumericalChange = (questionId: string, val: string) => {
+    if (mode === 'test' && submitted) return;
+    setNumericalInputs((prev) => ({ ...prev, [questionId]: val }));
+    if (checkedNumerical[questionId]) {
+      setCheckedNumerical((prev) => ({ ...prev, [questionId]: false }));
+    }
+  };
+
+  const handleCheckNumerical = (questionId: string) => {
+    if ((numericalInputs[questionId] ?? '').trim() === '') return;
+    setCheckedNumerical((prev) => ({ ...prev, [questionId]: true }));
+  };
+
   const handleSubmitTest = () => {
     setSubmitted(true);
     recordQuizScore(scopeKey, scoreCount, filteredQuestions.length);
   };
 
   const handleResetScope = () => {
-    const next = { ...answers };
+    const nextAns = { ...answers };
+    const nextNum = { ...numericalInputs };
+    const nextChk = { ...checkedNumerical };
     filteredQuestions.forEach((q) => {
-      delete next[q.id];
+      delete nextAns[q.id];
+      delete nextNum[q.id];
+      delete nextChk[q.id];
     });
-    setAnswers(next);
+    setAnswers(nextAns);
+    setNumericalInputs(nextNum);
+    setCheckedNumerical(nextChk);
     setSubmitted(false);
     setShowAllAnswers(false);
   };
@@ -177,6 +244,22 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
     return DAA_UNITS.find((u) => u.number === activeUnit.number + 1) ?? null;
   }, [activeUnit]);
 
+  const unitCounts = useMemo(() => {
+    const map: Record<string, number> = {};
+    DAA_MCQS.forEach((q) => {
+      map[q.unitId] = (map[q.unitId] ?? 0) + 1;
+    });
+    return map;
+  }, []);
+
+  const topicCounts = useMemo(() => {
+    const map: Record<string, number> = {};
+    DAA_MCQS.forEach((q) => {
+      map[q.topicCode] = (map[q.topicCode] ?? 0) + 1;
+    });
+    return map;
+  }, []);
+
   return (
     <section aria-labelledby="daa-section-heading" className="space-y-5">
       {/* Header Banner */}
@@ -190,12 +273,12 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
               id="daa-section-heading"
               className="mt-2 text-xl font-bold text-slate-900 dark:text-white sm:text-2xl"
             >
-              DAA Comprehensive Unit-Wise &amp; Topic-Wise MCQs
+              DAA Unit-Wise MCQs &amp; Numerical Problems
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              180 curated multiple-choice questions across all 6 units and 36 syllabus topics with
-              step-by-step explanations. Switch between Study Mode for instant feedback or Test
-              Mode for timed self-assessment.
+              {DAA_MCQS.length} curated questions (180 MCQs + {DAA_NUMERICAL_QUESTIONS.length}{' '}
+              worked numerical problems) across all 6 units and 36 syllabus topics. Switch between
+              Study Mode for instant verification or Test Mode for graded practice.
             </p>
           </div>
 
@@ -218,23 +301,36 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
         </div>
       </div>
 
-      {/* Mobile / Tablet Compact Unit & Topic Selector (prevents jumbled pill wrapping) */}
+      {/* Mobile / Tablet Compact Unit & Topic Selector */}
       <div className="clean-panel space-y-3 rounded-xl p-4 lg:hidden">
         <div className="grid gap-2.5 sm:grid-cols-2">
           <label className="block text-xs">
             <span className="mb-1 block font-semibold text-slate-600 dark:text-slate-300">
-              Select Unit
+              Select Unit / Set
             </span>
             <select
-              value={resolvedUnitId}
-              onChange={(e) => handleSelectUnit(e.target.value)}
+              value={
+                resolvedUnitId === 'all' && formatFilter === 'numerical'
+                  ? 'numerical-only'
+                  : resolvedUnitId
+              }
+              onChange={(e) => {
+                if (e.target.value === 'numerical-only') {
+                  handleSelectUnit('all', 'numerical');
+                } else {
+                  handleSelectUnit(e.target.value, 'all');
+                }
+              }}
               aria-label="Select DAA Unit"
               className="w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
             >
-              <option value="all">All 6 Units (180 Questions)</option>
+              <option value="all">All 6 Units ({DAA_MCQS.length} Questions)</option>
+              <option value="numerical-only">
+                Numerical Problems Only ({DAA_NUMERICAL_QUESTIONS.length} Questions)
+              </option>
               {DAA_UNITS.map((u) => (
                 <option key={u.id} value={u.id}>
-                  Unit {u.roman}: {u.title} (30 Qs)
+                  Unit {u.roman}: {u.title} ({unitCounts[u.id] ?? 30} Qs)
                 </option>
               ))}
             </select>
@@ -252,11 +348,13 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
               className="w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-900 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
             >
               <option value="all">
-                {activeUnit ? `All Unit ${activeUnit.roman} Topics (30 Qs)` : 'Select a unit first'}
+                {activeUnit
+                  ? `All Unit ${activeUnit.roman} Topics (${unitCounts[activeUnit.id] ?? 30} Qs)`
+                  : 'Select a unit first'}
               </option>
               {activeUnit?.topics.map((t) => (
                 <option key={t.code} value={t.code}>
-                  {t.code}: {t.title} (5 Qs)
+                  {t.code}: {t.title} ({topicCounts[t.code] ?? 5} Qs)
                 </option>
               ))}
             </select>
@@ -272,27 +370,49 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Navigate Units &amp; Topics
             </h3>
-            <span className="font-mono text-[11px] text-slate-400">180 Qs</span>
+            <span className="font-mono text-[11px] text-slate-400">{DAA_MCQS.length} Qs</span>
           </div>
 
-          <nav aria-label="DAA Units and Topics" className="max-h-[calc(100vh-9rem)] space-y-1.5 overflow-y-auto pr-1">
+          <nav
+            aria-label="DAA Units and Topics"
+            className="max-h-[calc(100vh-9rem)] space-y-1.5 overflow-y-auto pr-1"
+          >
             <button
               type="button"
-              onClick={() => handleSelectUnit('all')}
+              onClick={() => handleSelectUnit('all', 'all')}
               className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${
-                resolvedUnitId === 'all'
+                resolvedUnitId === 'all' && formatFilter !== 'numerical'
                   ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900'
                   : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-slate-200 dark:hover:bg-zinc-800'
               }`}
             >
               <span>All 6 Units Combined</span>
-              <span className="font-mono text-[11px] opacity-80">180</span>
+              <span className="font-mono text-[11px] opacity-80">{DAA_MCQS.length}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSelectUnit('all', 'numerical')}
+              className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${
+                resolvedUnitId === 'all' && formatFilter === 'numerical'
+                  ? 'border-amber-600 bg-amber-600 text-white dark:border-amber-500 dark:bg-amber-500 dark:text-slate-950'
+                  : 'border-amber-200 bg-amber-50/70 text-amber-800 hover:bg-amber-100/80 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Calculator className="h-3.5 w-3.5" />
+                Numerical Problems
+              </span>
+              <span className="font-mono text-[11px] opacity-90">
+                {DAA_NUMERICAL_QUESTIONS.length}
+              </span>
             </button>
 
             {DAA_UNITS.map((unit) => {
               const isUnitSelected = resolvedUnitId === unit.id;
               const isExpanded = Boolean(expandedUnits[unit.id] || isUnitSelected);
               const unitBest = quizScores[unit.id];
+              const totalInUnit = unitCounts[unit.id] ?? 30;
 
               return (
                 <div
@@ -320,7 +440,7 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
                           Unit {unit.roman}
                         </span>
                         <span className="font-mono text-[10px] text-slate-400">
-                          {unitBest ? `${unitBest.score}/${unitBest.total}` : '30 Qs'}
+                          {unitBest ? `${unitBest.score}/${unitBest.total}` : `${totalInUnit} Qs`}
                         </span>
                       </div>
                       <p className="mt-0.5 line-clamp-2 text-xs font-semibold text-slate-800 dark:text-slate-100">
@@ -356,7 +476,7 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
                           }`}
                         >
                           <span>All Unit {unit.roman} Questions</span>
-                          <span className="font-mono text-[10px] opacity-80">30</span>
+                          <span className="font-mono text-[10px] opacity-80">{totalInUnit}</span>
                         </button>
                       </li>
                       {unit.topics.map((topic) => {
@@ -376,7 +496,9 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
                                 <span className="mr-1 font-mono opacity-75">{topic.code}</span>
                                 {topic.title}
                               </span>
-                              <span className="shrink-0 font-mono text-[10px] opacity-75">5</span>
+                              <span className="shrink-0 font-mono text-[10px] opacity-75">
+                                {topicCounts[topic.code] ?? 5}
+                              </span>
                             </button>
                           </li>
                         );
@@ -396,10 +518,14 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                  <span>DAA MCQs</span>
+                  <span>DAA Practice</span>
                   <span>/</span>
                   <span className="font-semibold text-blue-600 dark:text-blue-400">
-                    {activeUnit ? `Unit ${activeUnit.roman}` : 'All 6 Units'}
+                    {activeUnit
+                      ? `Unit ${activeUnit.roman}`
+                      : formatFilter === 'numerical'
+                      ? 'Numerical Problems'
+                      : 'All 6 Units'}
                   </span>
                   {activeTopic && (
                     <>
@@ -415,6 +541,8 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
                     ? `${activeTopic.code}: ${activeTopic.title}`
                     : activeUnit
                     ? `Unit ${activeUnit.roman}: ${activeUnit.title}`
+                    : formatFilter === 'numerical'
+                    ? 'DAA Numerical-Based Problems (Units I–VI)'
                     : 'Complete CSE 408 DAA Question Bank'}
                 </h3>
                 {activeUnit && !activeTopic && (
@@ -487,15 +615,42 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
               </div>
             </div>
 
-            {/* Search + Quick Jump Strip */}
+            {/* Format Filter + Search */}
             <div className="flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-3 dark:border-zinc-800">
+              <div
+                className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 dark:border-zinc-700 dark:bg-zinc-900"
+                role="group"
+                aria-label="Filter by question format"
+              >
+                {(
+                  [
+                    { id: 'all', label: `All (${scopeFormatCounts.all})` },
+                    { id: 'mcq', label: `MCQs (${scopeFormatCounts.mcq})` },
+                    { id: 'numerical', label: `Numerical (${scopeFormatCounts.numerical})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFormatFilter(tab.id)}
+                    className={`whitespace-nowrap rounded px-2.5 py-1 text-[11px] font-semibold transition ${
+                      formatFilter === tab.id
+                        ? 'bg-white text-slate-900 shadow-xs dark:bg-zinc-700 dark:text-white'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
               <div className="relative min-w-[200px] flex-1">
                 <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search DAA questions, algorithms, or Q# (e.g. KMP, Strassen, Q42)..."
+                  placeholder="Search DAA questions, algorithms, or Q# (e.g. KMP, Knapsack, Q181)..."
                   className="w-full rounded-md border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-100"
                 />
                 {searchQuery && (
@@ -515,24 +670,26 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
               </span>
             </div>
 
-            {/* Compact Question Jump Strip (for <= 30 questions in current view) */}
-            {visibleQuestions.length > 1 && visibleQuestions.length <= 30 && (
+            {/* Compact Question Jump Strip (for <= 35 questions in current view) */}
+            {visibleQuestions.length > 1 && visibleQuestions.length <= 35 && (
               <div className="flex flex-wrap gap-1 border-t border-slate-100 pt-2.5 dark:border-zinc-800">
                 {visibleQuestions.map((q) => {
-                  const chosen = answers[q.id];
+                  const answered = isQuestionAnswered(q);
                   const reveal =
                     showAllAnswers ||
-                    (mode === 'study' && chosen !== undefined) ||
+                    (mode === 'study' && answered) ||
                     (mode === 'test' && submitted);
-                  const isCorrect = chosen === q.correctIndex;
+                  const isCorrect = isQuestionCorrect(q);
+                  const isNum = q.questionFormat === 'numerical';
 
-                  let pillClass =
-                    'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-300';
-                  if (reveal && chosen !== undefined) {
+                  let pillClass = isNum
+                    ? 'border-amber-200 bg-amber-50/70 text-amber-800 hover:border-amber-400 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-300';
+                  if (reveal && answered) {
                     pillClass = isCorrect
                       ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
                       : 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-500/20 dark:text-rose-300';
-                  } else if (chosen !== undefined) {
+                  } else if (answered) {
                     pillClass =
                       'border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-600 dark:bg-blue-500/20 dark:text-blue-300';
                   }
@@ -543,7 +700,7 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
                       type="button"
                       onClick={() => scrollToQuestion(q.number)}
                       className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold transition ${pillClass}`}
-                      title={`Jump to Q${q.number}`}
+                      title={`Jump to Q${q.number}${isNum ? ' (Numerical)' : ''}`}
                     >
                       Q{q.number}
                     </button>
@@ -559,7 +716,7 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
               <span className="text-slate-500 dark:text-slate-400">
                 Page {safePage} of {totalPages}
               </span>
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 <button
                   type="button"
                   disabled={safePage <= 1}
@@ -597,24 +754,30 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
           {/* Question List */}
           {visibleQuestions.length === 0 ? (
             <div className="clean-panel rounded-xl p-8 text-center text-xs text-slate-500 dark:text-slate-400">
-              No DAA MCQs matched &ldquo;{searchQuery}&rdquo;.{' '}
+              No questions matched your current filter.{' '}
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                onClick={() => {
+                  setSearchQuery('');
+                  setFormatFilter('all');
+                }}
                 className="font-semibold text-blue-600 hover:underline dark:text-blue-400"
               >
-                Clear search
+                Reset filters
               </button>
             </div>
           ) : (
             <div className="space-y-3">
               {visibleQuestions.map((q) => {
-                const chosen = answers[q.id];
+                const isNumerical = q.questionFormat === 'numerical';
+                const answered = isQuestionAnswered(q);
                 const isRevealed =
                   showAllAnswers ||
-                  (mode === 'study' && chosen !== undefined) ||
+                  (mode === 'study' && answered) ||
                   (mode === 'test' && submitted);
-                const isCorrect = chosen === q.correctIndex;
+                const isCorrect = isQuestionCorrect(q);
+                const chosen = answers[q.id];
+                const rawNumInput = numericalInputs[q.id] ?? '';
 
                 return (
                   <article
@@ -627,6 +790,12 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
                         <span className="rounded bg-blue-50 px-2 py-0.5 font-mono font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
                           Q{q.number}
                         </span>
+                        {isNumerical && (
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 font-mono font-bold uppercase text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                            <Calculator className="h-3 w-3" />
+                            Numerical
+                          </span>
+                        )}
                         <span className="font-mono font-semibold text-slate-500 dark:text-slate-400">
                           Topic {q.topicCode}
                         </span>
@@ -650,64 +819,113 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
                       {q.prompt}
                     </p>
 
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      {q.options.map((opt, idx) => {
-                        const isChosen = chosen === idx;
-                        const isRight = idx === q.correctIndex;
-                        const letter = OPTION_LETTERS[idx];
-
-                        let btnClass =
-                          'border-slate-200 bg-white text-slate-700 hover:border-slate-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200';
-                        if (!isRevealed) {
-                          if (isChosen) {
-                            btnClass =
-                              'border-blue-600 bg-blue-50 font-medium text-blue-900 dark:bg-blue-500/20 dark:text-blue-200';
-                          }
-                        } else if (isRight) {
-                          btnClass =
-                            'border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200';
-                        } else if (isChosen) {
-                          btnClass =
-                            'border-rose-500 bg-rose-50 text-rose-900 dark:bg-rose-500/15 dark:text-rose-200';
-                        } else {
-                          btnClass =
-                            'border-slate-200 bg-white/60 text-slate-400 dark:border-zinc-800 dark:bg-zinc-900';
-                        }
-
-                        return (
-                          <button
-                            key={`${q.id}-${letter}`}
-                            type="button"
+                    {isNumerical ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                        <div className="flex items-center gap-2">
+                          <label htmlFor={`input-${q.id}`} className="sr-only">
+                            Numerical answer for Question {q.number}
+                          </label>
+                          <input
+                            id={`input-${q.id}`}
+                            type="text"
+                            inputMode="decimal"
                             disabled={mode === 'test' && submitted}
-                            aria-pressed={isChosen}
-                            onClick={() => handleSelectOption(q.id, idx)}
-                            className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-left text-xs transition ${btnClass}`}
-                          >
-                            <span className="mt-0.5 shrink-0 font-mono font-bold opacity-80">
-                              ({letter})
+                            value={rawNumInput}
+                            onChange={(e) => handleNumericalChange(q.id, e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && mode === 'study') {
+                                handleCheckNumerical(q.id);
+                              }
+                            }}
+                            placeholder="Enter exact value..."
+                            className={`w-48 rounded-lg border px-3 py-2 font-mono text-xs font-semibold focus:outline-none ${
+                              isRevealed && answered
+                                ? isCorrect
+                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200'
+                                  : 'border-rose-500 bg-rose-50 text-rose-900 dark:bg-rose-500/15 dark:text-rose-200'
+                                : 'border-slate-300 bg-white text-slate-900 focus:border-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white'
+                            }`}
+                          />
+                          {q.answerUnit && (
+                            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                              {q.answerUnit}
                             </span>
-                            <span>{opt}</span>
+                          )}
+                        </div>
+
+                        {mode === 'study' && (
+                          <button
+                            type="button"
+                            disabled={rawNumInput.trim() === ''}
+                            onClick={() => handleCheckNumerical(q.id)}
+                            className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-40 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+                          >
+                            Check Answer
                           </button>
-                        );
-                      })}
-                    </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                        {q.options?.map((opt, idx) => {
+                          const isChosen = chosen === idx;
+                          const isRight = idx === q.correctIndex;
+                          const letter = OPTION_LETTERS[idx];
+
+                          let btnClass =
+                            'border-slate-200 bg-white text-slate-700 hover:border-slate-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200';
+                          if (!isRevealed) {
+                            if (isChosen) {
+                              btnClass =
+                                'border-blue-600 bg-blue-50 font-medium text-blue-900 dark:bg-blue-500/20 dark:text-blue-200';
+                            }
+                          } else if (isRight) {
+                            btnClass =
+                              'border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200';
+                          } else if (isChosen) {
+                            btnClass =
+                              'border-rose-500 bg-rose-50 text-rose-900 dark:bg-rose-500/15 dark:text-rose-200';
+                          } else {
+                            btnClass =
+                              'border-slate-200 bg-white/60 text-slate-400 dark:border-zinc-800 dark:bg-zinc-900';
+                          }
+
+                          return (
+                            <button
+                              key={`${q.id}-${letter}`}
+                              type="button"
+                              disabled={mode === 'test' && submitted}
+                              aria-pressed={isChosen}
+                              onClick={() => handleSelectOption(q.id, idx)}
+                              className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-left text-xs transition ${btnClass}`}
+                            >
+                              <span className="mt-0.5 shrink-0 font-mono font-bold opacity-80">
+                                ({letter})
+                              </span>
+                              <span>{opt}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
 
                     {isRevealed && (
                       <div
                         className={`mt-3 flex items-start gap-2 rounded-lg p-2.5 text-xs ${
-                          chosen === undefined || isCorrect
+                          !answered || isCorrect
                             ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200'
                             : 'bg-rose-50 text-rose-900 dark:bg-rose-500/15 dark:text-rose-200'
                         }`}
                       >
-                        {chosen === undefined || isCorrect ? (
+                        {!answered || isCorrect ? (
                           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                         ) : (
                           <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
                         )}
                         <div>
                           <span className="font-semibold">
-                            Answer: ({OPTION_LETTERS[q.correctIndex]}) —{' '}
+                            {isNumerical
+                              ? `Answer: ${q.numericalAnswer}${q.answerUnit ? ` ${q.answerUnit}` : ''} — `
+                              : `Answer: (${OPTION_LETTERS[q.correctIndex ?? 0]}) — `}
                           </span>
                           {q.explanation}
                         </div>
@@ -767,7 +985,7 @@ export const DaaMcqSection: React.FC<DaaMcqSectionProps> = ({ unitSlug }) => {
             ) : (
               <>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Study Mode: click any option for instant explanation.
+                  Study Mode: click any option or check a numerical answer for instant explanation.
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {answeredInScope > 0 && (

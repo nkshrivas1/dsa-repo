@@ -1,8 +1,10 @@
 import { DaaMcqQuestion, DaaTopicMeta, DaaUnitMeta } from '../../types/assessment';
 import { DAA_UNITS_1_TO_3 } from './daaUnits1to3';
 import { DAA_UNITS_4_TO_6 } from './daaUnits4to6';
+import { DAA_NUMERICAL_QUESTIONS } from './daaNumerical';
 
 export const DAA_COURSE_TITLE = 'CSE 408 • Design and Analysis of Algorithms';
+export { DAA_NUMERICAL_QUESTIONS };
 
 export const DAA_UNITS: DaaUnitMeta[] = [
   {
@@ -256,4 +258,8 @@ export const DAA_UNITS: DaaUnitMeta[] = [
 
 export const DAA_TOPICS: DaaTopicMeta[] = DAA_UNITS.flatMap((u) => u.topics);
 
-export const DAA_MCQS: DaaMcqQuestion[] = [...DAA_UNITS_1_TO_3, ...DAA_UNITS_4_TO_6];
+export const DAA_MCQS: DaaMcqQuestion[] = [
+  ...DAA_UNITS_1_TO_3,
+  ...DAA_UNITS_4_TO_6,
+  ...DAA_NUMERICAL_QUESTIONS,
+];
